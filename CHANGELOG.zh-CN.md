@@ -1,5 +1,29 @@
 # 更新日志
 
+## 0.8.0 - 2026-12-13
+
+- Mac 聚合胶囊会显示已登录并勾选的 Claude Code。点开查看 5 小时和 7 天剩余额度、重置时间及上次读取时间。 [发布说明](docs/versions/0.8.0/RELEASE_NOTES.zh-CN.md)
+
+## 0.8.0-dev.6 - 2026-12-11
+
+- 设置 → 连接新增 Claude Code 官方 CLI 登录入口，胶囊详情可直达连接设置。未登录时隐藏 Claude Code，退出登录后清除读数。[验收](docs/versions/0.8.0/QA.zh-CN.md)。
+
+## 0.8.0-dev.4 - 2026-12-11
+
+- 完整 Mac 开发版沿用 ReadyCheck 的主窗口、设置及胶囊交互。Claude Code 加入聚合胶囊，可显示用户主动选择的本地样例。[验收](docs/versions/0.8.0/QA.zh-CN.md)。
+
+## 0.8.0-dev.3 - 2026-12-11
+
+- Mac 开发预览可打开 ReadyCheck 原生桌面胶囊。Codex 与 Claude Code 样例共用现有的点选和固定详情交互。 [验收](docs/versions/0.8.0/QA.zh-CN.md)。
+
+## 0.8.0-dev.2 - 2026-12-11
+
+- 本地 Mac 预览可读取状态栏探针写出的样例。文件更新后自动刷新，文件不可用时清除读数，重置到点后等待新样例。 [验收](docs/versions/0.8.0/QA.zh-CN.md)。
+
+## 0.8.0-dev.1 - 2026-12-11
+
+- 新增可独立打开的 Mac 样例预览，支持点选 Codex 与 Claude Code、切换三种额度状态和中英文。 [验收](docs/versions/0.8.0/QA.zh-CN.md)。
+
 ## 0.7.5 - 2026-11-27
 
 - 聚合胶囊整行可点击预览，按住服务行或把手即可拖动。点击时的轻微位移仍按点击处理。

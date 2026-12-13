@@ -3,10 +3,10 @@
 <h1 align="center">ReadyCheck</h1>
 <p align="center"><strong>Know your Codex quota. See when it resets.</strong></p>
 <p align="center">A lightweight, free, open-source Codex monitor for quotas, Token usage, account benefits and reminders.</p>
-<p align="center"><a href="https://github.com/whnnick/readycheck/tree/v0.7.5"><img src="https://img.shields.io/badge/source-0.7.5-3979ef" alt="Source 0.7.5"></a> <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/macOS-14%2B-172333" alt="macOS 14+"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/whnnick/readycheck" alt="MIT license"></a></p>
-<p align="center"><a href="#quick-start">Quick start</a> · <a href="docs/versions/0.7.5/RELEASE_NOTES.md">Current changes</a> · <a href="docs/versions/0.7.5/QA.md">Checks &amp; limits</a> · <a href="docs/VERSIONS.md">Versions</a></p>
+<p align="center"><a href="https://github.com/whnnick/readycheck/tree/v0.8.0"><img src="https://img.shields.io/badge/source-0.8.0-3979ef" alt="Source 0.8.0"></a> <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/macOS-14%2B-172333" alt="macOS 14+"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/whnnick/readycheck" alt="MIT license"></a></p>
+<p align="center"><a href="#quick-start">Quick start</a> · <a href="docs/versions/0.8.0/RELEASE_NOTES.md">Current changes</a> · <a href="docs/versions/0.8.0/QA.md">Checks &amp; limits</a> · <a href="docs/VERSIONS.md">Versions</a></p>
 
-**ReadyCheck 0.7.5** makes the macOS aggregate capsule easier to click and drag. Click a service row to preview it or drag that row to move the capsule. The main sidebar also switches without a brief blue focus marker on mouse-down. [Release notes](docs/versions/0.7.5/RELEASE_NOTES.md) · [Verification](docs/versions/0.7.5/QA.md).
+**ReadyCheck 0.8.0** The Mac capsule shows Claude Code when you sign in and select it in Quick Display. Click the row for 5-hour and 7-day remaining quota, reset times and the last reading. [Release notes](docs/versions/0.8.0/RELEASE_NOTES.md)
 
 <img src="docs/versions/0.7.0/evidence/0.7.0-aggregate-overview-en-US.png" width="470" alt="Aggregate capsule and side detail with synthetic test values" />
 
@@ -14,11 +14,11 @@
 
 | Channel | Version | Get it |
 | --- | --- | --- |
-| Stable release channel | 0.7.5 | [Mac DMG](https://github.com/whnnick/readycheck/releases/download/v0.7.5/ReadyCheck-0.7.5-macos.dmg) · [Windows ZIP](https://github.com/whnnick/readycheck/releases/download/v0.7.5/ReadyCheck-0.7.5-windows-x64-portable.zip) |
-| **Public source** | **0.7.5** | [Source tag](https://github.com/whnnick/readycheck/tree/v0.7.5) · [Release notes](docs/versions/0.7.5/RELEASE_NOTES.md) |
+| Stable release channel | 0.8.0 | [Mac DMG](https://github.com/whnnick/readycheck/releases/download/v0.8.0/ReadyCheck-0.8.0-macos.dmg) · [Windows ZIP](https://github.com/whnnick/readycheck/releases/download/v0.8.0/ReadyCheck-0.8.0-windows-x64-portable.zip) |
+| **Public source** | **0.8.0** | [Source tag](https://github.com/whnnick/readycheck/tree/v0.8.0) · [Release notes](docs/versions/0.8.0/RELEASE_NOTES.md) |
 | **Previous preview** | **0.7.2-dev.12** | [Mac DMG](https://github.com/whnnick/readycheck/releases/download/v0.7.2-dev.12/ReadyCheck-0.7.2-dev.12-macos.dmg) · [Windows ZIP](https://github.com/whnnick/readycheck/releases/download/v0.7.2-dev.12/ReadyCheck-0.7.2-dev.12-windows-x64-portable.zip) |
 
-The stable downloads contain 0.7.5. Package checks, Windows-runner results and remaining device limits are recorded in [QA](docs/versions/0.7.5/QA.md).
+See the package and regression checks in [QA](docs/versions/0.8.0/QA.md).
 
 <p align="center"><img src="docs/versions/0.7.0/evidence/0.7.0-codex-overview-en.png" alt="ReadyCheck 0.7.0 native Codex overview with 5-hour and 7-day remaining quotas, reset events and local history; synthetic data" width="760"></p>
 <p align="center"><sub>0.7.0 Codex interface. All screenshots use synthetic data, not a real account.</sub></p>
@@ -55,9 +55,11 @@ The Mac client also supports a separate DeepSeek API Key connection: official ba
 
 ## Also supported: Meta Muse app weekly usage
 
-Open **Settings → Connection → Muse**, sign in through the separate window, then choose **Read usage and finish**. It reads weekly remaining allowance, reset, plan and available provider labels for additional allowance/renewal, refreshing every five minutes. Overview, menu bar, capsule, edge, card and notch views are wired. This connection is for the muse.ai personal agent; daily Token history and dedicated Muse reminders are not included.
+Open **Settings → Connection → Muse**, sign in through the separate window, then choose **Read usage and finish**. It reads weekly remaining allowance, reset, plan and available provider labels for additional allowance/renewal, refreshing every minute. Overview, menu bar, capsule, edge, card and notch views are wired. This connection is for the muse.ai personal agent; daily Token history and dedicated Muse reminders are not included.
 
-Codex and DeepSeek have live connection acceptance. Muse live sign-in, subscription read, manual refresh and usage-page checks passed on this Mac; other accounts remain untested. The catalog now has 11 entries, with the other eight still planned. See [implementation scope](docs/versions/0.7.0/TECHNICAL.md).
+## Claude Code session usage
+
+Under **Settings → Connection → Claude Code**, sign in with the official CLI, choose a working folder and start a session. After the first response, ReadyCheck checks that session’s status line every minute for subscription usage. Stopping the reader or ending the session clears readings. Signing out hides the row.
 
 ## Keep the units honest
 
@@ -79,7 +81,7 @@ Missing samples stay blank. Old/failed readings retain their status and original
 
 | Platform | Current scope |
 | --- | --- |
-| **macOS / Apple silicon / 14+** | Codex, DeepSeek and Muse monitoring with the aggregate capsule. **543 Swift regressions and 11 reader JavaScript tests passed**, with additional native window and installed-device checks. [QA](docs/versions/0.7.0/QA.md). |
+| **macOS / Apple silicon / 14+** | Codex, Claude Code, Muse and DeepSeek. [QA](docs/versions/0.8.0/QA.md) |
 | **Windows x64** | Separate Electron Codex client and portable ZIP. Windows-runner service, UI smoke and native network-stack checks passed. Real-account reproduction on the original OAuth 403 machine remains unavailable. [Windows QA](docs/WINDOWS_QA.md). |
 
 Other accounts, all display/Spaces/fullscreen combinations, OS login and every live reminder boundary are not comprehensively accepted. Current evidence and release gates are recorded in [black-box checks](docs/versions/0.7.0/QA.md).
@@ -101,4 +103,4 @@ scripts/build_and_run.sh
 
 For distributable artifacts use the [release process](docs/RELEASE.md); Windows builds use Node.js 22.12–24 and the existing packaging script. See [contributing](CONTRIBUTING.md) and [security](SECURITY.md).
 
-[Current plan](docs/versions/0.7.0/PLAN.md) · [Technical scope](docs/versions/0.7.0/TECHNICAL.md) · [Changelog](CHANGELOG.md) · [Version archive](docs/VERSIONS.md) · [Issues](https://github.com/whnnick/readycheck/issues) · [MIT license](LICENSE)
+[0.8.0 Claude Code plan](docs/versions/0.8.0/PLAN.md) · [0.7.0 plan](docs/versions/0.7.0/PLAN.md) · [Technical scope](docs/versions/0.7.0/TECHNICAL.md) · [Changelog](CHANGELOG.md) · [Version archive](docs/VERSIONS.md) · [Issues](https://github.com/whnnick/readycheck/issues) · [MIT license](LICENSE)

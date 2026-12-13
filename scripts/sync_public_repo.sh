@@ -18,10 +18,15 @@ for command in git rg rsync; do
     fi
 done
 
-if [[ ! "${SOURCE_ROOT}" == */.worktrees/* ]] \
+if [[ ! "${SOURCE_ROOT}" == */.worktrees/* && ! "$SOURCE_ROOT" == */.codex/worktrees/* ]] \
     || ! git -C "${SOURCE_ROOT}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     echo "Run this script from the ReadyCheck development worktree." >&2
     echo "Detected source: ${SOURCE_ROOT}" >&2
+    exit 1
+fi
+
+if [[ "$(git -C "$SOURCE_ROOT" config --bool core.sparseCheckout || true)" == true ]]; then
+    echo "Public sync requires a full checkout." >&2
     exit 1
 fi
 

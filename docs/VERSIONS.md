@@ -2,16 +2,26 @@
 
 | Channel / 通道 | Current version / 当前版本 | Evidence / 入口 |
 | --- | --- | --- |
-| Installed build / 本机安装版 | **0.7.5** | [Mac checks](versions/0.7.5/QA.md) / [本机验收](versions/0.7.5/QA.zh-CN.md) |
-| Public source / 公开源码 | **0.7.5** | [Source tag / 源码](https://github.com/whnnick/readycheck/tree/v0.7.5) · [English notes](versions/0.7.5/RELEASE_NOTES.md) / [中文说明](versions/0.7.5/RELEASE_NOTES.zh-CN.md) |
+| Installed build / 本机安装版 | **0.8.0** | [Mac checks](versions/0.8.0/QA.md) / [本机验收](versions/0.8.0/QA.zh-CN.md) |
+| Public source / 公开源码 | **0.8.0** | [Source tag / 源码](https://github.com/whnnick/readycheck/tree/v0.8.0) · [English notes](versions/0.8.0/RELEASE_NOTES.md) / [中文说明](versions/0.8.0/RELEASE_NOTES.zh-CN.md) |
 | Latest downloadable preview / 最新可下载预览 | **0.7.2-dev.12** | [GitHub Release](https://github.com/whnnick/readycheck/releases/tag/v0.7.2-dev.12) · [English notes](versions/0.7.2/RELEASE_NOTES.md) / [中文说明](versions/0.7.2/RELEASE_NOTES.zh-CN.md) |
-| Stable release channel / 稳定发布通道 | **0.7.5** | [GitHub Release](https://github.com/whnnick/readycheck/releases/tag/v0.7.5) · [English notes](versions/0.7.5/RELEASE_NOTES.md) / [中文说明](versions/0.7.5/RELEASE_NOTES.zh-CN.md) |
+| Stable release channel / 稳定发布通道 | **0.8.0** | [GitHub Release](https://github.com/whnnick/readycheck/releases/tag/v0.8.0) · [English notes](versions/0.8.0/RELEASE_NOTES.md) / [中文说明](versions/0.8.0/RELEASE_NOTES.zh-CN.md) |
 
 The 0.7.0 source/tag, installed Mac validation and Windows-runner results are linked in QA. / 0.7.0 源码标签、Mac 安装验收及 Windows 运行器结果见 QA。
 
 Installed Codex, DeepSeek and Muse reads and manual refresh passed. / 安装版 Codex、DeepSeek、Muse 真实读数与手动刷新通过。 [QA](versions/0.7.0/QA.md) / [验收](versions/0.7.0/QA.zh-CN.md)。
 
-## Current 0.7.0 slice / 当前 0.7.0 切片
+## 0.8.0 Claude Code session usage / Claude Code 会话额度
+
+[Release notes](versions/0.8.0/RELEASE_NOTES.md) / [发布说明](versions/0.8.0/RELEASE_NOTES.zh-CN.md)
+
+- [Plan](versions/0.8.0/PLAN.md) / [产品计划](versions/0.8.0/PLAN.zh-CN.md) · [Verification](versions/0.8.0/QA.md) / [验收](versions/0.8.0/QA.zh-CN.md) · [Live checks](versions/0.8.0/LIVE_VALIDATION.md) / [真实订阅验收](versions/0.8.0/LIVE_VALIDATION.zh-CN.md)
+
+## 0.7.5
+
+[Release notes](versions/0.7.5/RELEASE_NOTES.md) / [发布说明](versions/0.7.5/RELEASE_NOTES.zh-CN.md)
+
+## 0.7.0
 
 0.7.0 monitors Codex, DeepSeek and Muse on Mac, with aggregate side details and animated transitions. Windows retains its Codex client and passed native runtime network checks. / 0.7.0 在 Mac 监控 Codex、DeepSeek、Muse，提供聚合侧边详情与动效。Windows 保留 Codex 客户端，并已通过原生网络运行时检查。
 

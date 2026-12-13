@@ -245,6 +245,106 @@ final class AggregateCapsuleTests: XCTestCase {
         }
     }
 
+    #if DEBUG
+    func testCapsuleShowsClaudeOnlyWhileSubscriptionLoginIsActive() async throws {
+        try await withFixture { model in
+            XCTAssertFalse(model.isAggregateFixture)
+            let original = AggregateServiceSummary.readings(model: model, now: Date())
+            XCTAssertEqual(original.map(\.id), [.codex, .muse, .deepSeek])
+
+            let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: false)
+            defer { try? FileManager.default.removeItem(at: temporary) }
+            let cli = temporary.appendingPathComponent("claude")
+            func writeLogin(signedIn: Bool, name: String = "one") throws {
+                let json = signedIn ? #"{"loggedIn":true,"authMethod":"claude.ai","email":"\#(name)@example.com"}"# : #"{"loggedIn":false,"authMethod":"none"}"#
+                let script = "#!/bin/sh\nprintf '%s' '\(json)'\nexit \(signedIn ? 0 : 1)\n"
+                try script.write(to: cli, atomically: true, encoding: .utf8)
+                try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: cli.path)
+            }
+            model.claudeCodeCLIConnection = ClaudeCodeCLIConnection(executable: cli)
+            try writeLogin(signedIn: false)
+            await model.refreshClaudeCodeLogin()
+            XCTAssertEqual(model.aggregateServices, [.codex, .muse, .deepSeek])
+
+            try writeLogin(signedIn: true)
+            await model.refreshClaudeCodeLogin()
+            XCTAssertEqual(model.aggregateServices, [.codex, .claudeCode, .muse, .deepSeek])
+            XCTAssertEqual(AggregateServiceSummary.readings(model: model, now: Date())[1].value, "—")
+
+            let source = model.claudeCodeCapsuleSource
+            model.showClaudeInCapsule = false
+            XCTAssertEqual(model.aggregateServices, [.codex, .muse, .deepSeek])
+            model.showClaudeInCapsule = true
+            let session = ClaudeStatusSession()
+            defer { session.stop() }
+            _ = try session.prepare(original: [:], helper: cli)
+            source.bind(session, account: try XCTUnwrap(model.claudeCodeCLIConnection.account))
+            session.capture(Data(#"{"rate_limits":{"five_hour":{"used_percentage":43,"resets_at":4102444800}}}"#.utf8))
+            await model.refreshClaudeCodeLogin()
+            let readings = AggregateServiceSummary.readings(model: model, now: Date())
+            XCTAssertEqual(readings[1].value, "57%")
+            XCTAssertEqual(readings.filter { $0.id != .claudeCode }.map(\.value), original.map(\.value))
+
+            try writeLogin(signedIn: true, name: "two")
+            await model.refreshClaudeCodeLogin()
+            XCTAssertNil(model.visibleClaudeCodeSample)
+            XCTAssertNil(source.session)
+            try writeLogin(signedIn: false)
+            await model.refreshClaudeCodeLogin()
+            XCTAssertNil(model.visibleClaudeCodeSample)
+            XCTAssertNil(source.session)
+            XCTAssertEqual(model.aggregateServices, [.codex, .muse, .deepSeek])
+        }
+    }
+
+    func testClaudeCodeSampleUsesTheNativeRailAndSideDetail() async throws {
+        try await withFixture { model in
+            let suite = "aggregate-claude-test-\(UUID().uuidString)"
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            let visible = CGRect(x: 0, y: 0, width: 1440, height: 900)
+            let controller = AggregateCapsuleWindowController(visibleFrameProvider: { _ in visible },
+                pointerLocation: { .zero }, reduceMotionProvider: { true }, defaults: defaults)
+            defer { controller.close(); defaults.removePersistentDomain(forName: suite) }
+
+            XCTAssertEqual(model.aggregateServices, [.codex, .muse, .deepSeek])
+            let scenario = ClaudeCodePreviewScenario.both
+            let now = Date()
+            model.claudeCodeCapsulePreviewEnabled = true
+            model.claudeCodeCapsuleSample = scenario.claude.shifted(by: now.timeIntervalSince(scenario.now))
+            XCTAssertEqual(model.aggregateServices, [.codex, .claudeCode, .muse, .deepSeek])
+            XCTAssertEqual(model.quickDisplayServices, [.codex, .muse, .deepSeek])
+            let readings = AggregateServiceSummary.readings(model: model, now: now)
+            XCTAssertEqual(readings[1].value, "77%")
+            XCTAssertEqual(readings[1].primaryPeriod, "5h")
+
+            controller.show(model: model)
+            let size = AggregateCapsulePlacement.size(serviceCount: 4)
+            let rail = try XCTUnwrap(controller.rail)
+            XCTAssertEqual(rail.frame.size, size)
+            let rowHeight = AggregateCapsulePlacement.rowHeight
+            let stride = rowHeight + AggregateCapsulePlacement.rowSpacing
+            let point = CGPoint(x: size.width / 2, y: size.height - AggregateCapsuleView.headerHeight - stride - rowHeight / 2)
+            try sendMouse(.leftMouseDown, at: point, to: rail)
+            try sendMouse(.leftMouseUp, at: point, to: rail)
+            XCTAssertEqual(controller.service, .claudeCode)
+            let sidePanel = try XCTUnwrap(controller.detail)
+            XCTAssertTrue(sidePanel.isVisible)
+            controller.togglePin()
+            XCTAssertTrue(controller.isPinned)
+
+            model.claudeCodeCapsuleSample = nil
+            let cleared = AggregateServiceSummary.readings(model: model, now: now)
+            XCTAssertEqual(cleared[1].value, "—")
+            XCTAssertEqual(cleared[0].value, "82%")
+            XCTAssertTrue(controller.detail === sidePanel)
+            controller.select(.codex)
+            XCTAssertEqual(controller.service, .codex)
+            XCTAssertTrue(controller.detail === sidePanel)
+        }
+    }
+    #endif
+
     private func sendMouse(_ type: NSEvent.EventType, at point: CGPoint, to rail: BubbleWidgetPanel) throws {
         let event = try XCTUnwrap(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
             timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: rail.windowNumber,
@@ -337,7 +437,7 @@ final class AggregateCapsuleTests: XCTestCase {
             let railHost = try XCTUnwrap(controller.rail?.contentViewController as? NSHostingController<AggregateCapsuleView>)
             let railSelection = railHost.rootView.selection
 
-            for next in [ServiceSettingsTarget.muse, .deepSeek, .codex] {
+            for next in [AggregateCapsuleService.muse, .deepSeek, .codex] {
                 controller.hover(controller.service, inside: false)
                 controller.hover(next, inside: true)
                 XCTAssertTrue(panel.isVisible)
@@ -470,7 +570,7 @@ final class AggregateCapsuleTests: XCTestCase {
                 }.padding(8)
                 try capture(AnyView(pair), size: CGSize(width: 470, height: 416), name: "overview-\(language.rawValue)")
                 for service in ServiceSettingsTarget.allCases {
-                    try capture(AnyView(AggregateCapsuleDetailView(model: model, state: AggregateCapsuleDetailState(service: service, isPinned: true), onTogglePin: {}, onHover: { _ in })),
+                    try capture(AnyView(AggregateCapsuleDetailView(model: model, state: AggregateCapsuleDetailState(service: try XCTUnwrap(AggregateCapsuleService(rawValue: service.rawValue)), isPinned: true), onTogglePin: {}, onHover: { _ in })),
                         size: AggregateCapsulePlacement.detailSize, name: "detail-\(service.rawValue)-\(language.rawValue)")
                 }
                 try capture(AnyView(WidgetPresentationPicker(selection: .constant(.aggregate), localization: model.localization)

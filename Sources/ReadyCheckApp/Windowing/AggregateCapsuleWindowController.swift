@@ -8,7 +8,7 @@ final class AggregateCapsuleWindowController: NSObject, NSWindowDelegate {
     static let frameKey = "ReadyCheck.aggregateCapsuleFrame.v1"
     private(set) var rail: BubbleWidgetPanel?
     private(set) var detail: QuotaWidgetPanel?
-    private(set) var service: ServiceSettingsTarget = .codex
+    private(set) var service: AggregateCapsuleService = .codex
     private let interaction = WidgetInteractionController(hoverDelay: .milliseconds(350))
     private weak var model: ReadyCheckAppModel?
     private var host: NSHostingController<AggregateCapsuleView>?
@@ -26,7 +26,7 @@ final class AggregateCapsuleWindowController: NSObject, NSWindowDelegate {
     var onVisibilityChanged: ((Bool) -> Void)?
     var isPinned: Bool { interaction.state == .pinned }
     private var railSize: CGSize {
-        AggregateCapsulePlacement.size(serviceCount: model?.quickDisplayServices.count ?? 0)
+        AggregateCapsulePlacement.size(serviceCount: model?.aggregateServices.count ?? 0)
     }
 
     init(
@@ -61,12 +61,14 @@ final class AggregateCapsuleWindowController: NSObject, NSWindowDelegate {
         let panel = BubbleWidgetPanel(contentRect: AggregateCapsulePlacement.restoredFrame(from: saved, in: visible, size: railSize),
             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         configure(panel, model: model)
-        panel.title = "ReadyCheck · " + (model.language == .zhCN ? "聚合胶囊" : "Aggregate capsule")
+        panel.title = "ReadyCheck · " + (model.isAggregateFixture
+            ? (model.language == .zhCN ? "样例胶囊" : "Sample capsule")
+            : (model.language == .zhCN ? "聚合胶囊" : "Aggregate capsule"))
         panel.delegate = self
         rail = panel
         let targetAtPoint: (CGPoint) -> AggregateCapsuleView.PointerTarget? = { [weak self, weak panel] point in
             guard let panel, let model = self?.model else { return nil }
-            return AggregateCapsuleView.pointerTarget(at: point, size: panel.frame.size, services: model.quickDisplayServices)
+            return AggregateCapsuleView.pointerTarget(at: point, size: panel.frame.size, services: model.aggregateServices)
         }
         var pressedTarget: AggregateCapsuleView.PointerTarget?
         panel.canStartDrag = { point in
@@ -102,15 +104,15 @@ final class AggregateCapsuleWindowController: NSObject, NSWindowDelegate {
         panel.orderFrontRegardless()
     }
 
-    func select(_ service: ServiceSettingsTarget) {
-        guard model?.quickDisplayServices.contains(service) == true else { return }
+    func select(_ service: AggregateCapsuleService) {
+        guard model?.aggregateServices.contains(service) == true else { return }
         self.service = service
         if interaction.state == .collapsed { interaction.click() }
         else { updateDetail() }
     }
 
-    func hover(_ service: ServiceSettingsTarget, inside: Bool) {
-        if inside && model?.quickDisplayServices.contains(service) != true { return }
+    func hover(_ service: AggregateCapsuleService, inside: Bool) {
+        if inside && model?.aggregateServices.contains(service) != true { return }
         if inside && interaction.state != .pinned && self.service != service {
             self.service = service
             if interaction.state == .preview { updateDetail() }
@@ -176,7 +178,11 @@ final class AggregateCapsuleWindowController: NSObject, NSWindowDelegate {
             onSelect: { [weak self] in self?.select($0) },
             onHover: { [weak self] in self?.hover($0, inside: $1) },
             onLeaveRail: { [weak self] in self?.railPointerExited() },
-            onServicesChanged: { [weak self] in self?.updateVisibleServices() })
+            onServicesChanged: { [weak self] in self?.updateVisibleServices() },
+            onClosePreview: { [weak self] in
+                self?.close()
+                self?.onVisibilityChanged?(false)
+            })
         let host = NSHostingController(rootView: view)
         host.sizingOptions = []
         rail.contentViewController = host
@@ -185,7 +191,7 @@ final class AggregateCapsuleWindowController: NSObject, NSWindowDelegate {
 
     private func updateVisibleServices() {
         guard !interaction.isDragging, let rail else { return }
-        if model?.quickDisplayServices.contains(service) != true { interaction.collapse() }
+        if model?.aggregateServices.contains(service) != true { interaction.collapse() }
         let visible = visibleFrame(for: rail.frame)
         guard visible.width > 0, visible.height > 0 else { return }
         let frame = AggregateCapsulePlacement.restoredFrame(from: rail.frame, in: visible, size: railSize)
@@ -196,7 +202,7 @@ final class AggregateCapsuleWindowController: NSObject, NSWindowDelegate {
 
     private func updateDetail() {
         updateRail()
-        guard interaction.state != .collapsed, let model, model.quickDisplayServices.contains(service), let rail else {
+        guard interaction.state != .collapsed, let model, model.aggregateServices.contains(service), let rail else {
             hideDetail(animated: !interaction.isDragging)
             return
         }

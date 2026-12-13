@@ -3,10 +3,10 @@
 <h1 align="center">ReadyCheck</h1>
 <p align="center"><strong>Codex 还剩多少额度，什么时候重置，一眼看清。</strong></p>
 <p align="center">以 Codex 为核心的轻量、免费、开源监控工具：额度、Token 用量、账户权益与提醒。</p>
-<p align="center"><a href="https://github.com/whnnick/readycheck/tree/v0.7.5"><img src="https://img.shields.io/badge/source-0.7.5-3979ef" alt="源码 0.7.5"></a> <a href="docs/INSTALL.zh-CN.md"><img src="https://img.shields.io/badge/macOS-14%2B-172333" alt="macOS 14+"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/whnnick/readycheck" alt="MIT 许可"></a></p>
-<p align="center"><a href="#从这里开始">从这里开始</a> · <a href="docs/versions/0.7.5/RELEASE_NOTES.zh-CN.md">当前更新</a> · <a href="docs/versions/0.7.5/QA.zh-CN.md">验收与边界</a> · <a href="docs/VERSIONS.md">版本索引</a></p>
+<p align="center"><a href="https://github.com/whnnick/readycheck/tree/v0.8.0"><img src="https://img.shields.io/badge/source-0.8.0-3979ef" alt="源码 0.8.0"></a> <a href="docs/INSTALL.zh-CN.md"><img src="https://img.shields.io/badge/macOS-14%2B-172333" alt="macOS 14+"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/whnnick/readycheck" alt="MIT 许可"></a></p>
+<p align="center"><a href="#从这里开始">从这里开始</a> · <a href="docs/versions/0.8.0/RELEASE_NOTES.zh-CN.md">当前更新</a> · <a href="docs/versions/0.8.0/QA.zh-CN.md">验收与边界</a> · <a href="docs/VERSIONS.md">版本索引</a></p>
 
-**ReadyCheck 0.7.5** 改善 macOS 聚合胶囊的点选与拖拽。点服务行即可预览，按住服务行可拖动胶囊。主界面侧栏在鼠标切换时不再闪现蓝色焦点标记。 [发布说明](docs/versions/0.7.5/RELEASE_NOTES.zh-CN.md) · [验收](docs/versions/0.7.5/QA.zh-CN.md)。
+**ReadyCheck 0.8.0** Mac 聚合胶囊会显示已登录并勾选的 Claude Code。点开查看 5 小时和 7 天剩余额度、重置时间及上次读取时间。 [发布说明](docs/versions/0.8.0/RELEASE_NOTES.zh-CN.md)
 
 <img src="docs/versions/0.7.0/evidence/0.7.0-aggregate-overview-zh-CN.png" width="470" alt="聚合胶囊与侧边详情合成界面，数值均为测试数据" />
 
@@ -14,11 +14,11 @@
 
 | 通道 | 版本 | 获取方式 |
 | --- | --- | --- |
-| 稳定发布通道 | 0.7.5 | [Mac DMG](https://github.com/whnnick/readycheck/releases/download/v0.7.5/ReadyCheck-0.7.5-macos.dmg) · [Windows ZIP](https://github.com/whnnick/readycheck/releases/download/v0.7.5/ReadyCheck-0.7.5-windows-x64-portable.zip) |
-| **公开源码** | **0.7.5** | [源码 tag](https://github.com/whnnick/readycheck/tree/v0.7.5) · [发布说明](docs/versions/0.7.5/RELEASE_NOTES.zh-CN.md) |
+| 稳定发布通道 | 0.8.0 | [Mac DMG](https://github.com/whnnick/readycheck/releases/download/v0.8.0/ReadyCheck-0.8.0-macos.dmg) · [Windows ZIP](https://github.com/whnnick/readycheck/releases/download/v0.8.0/ReadyCheck-0.8.0-windows-x64-portable.zip) |
+| **公开源码** | **0.8.0** | [源码 tag](https://github.com/whnnick/readycheck/tree/v0.8.0) · [发布说明](docs/versions/0.8.0/RELEASE_NOTES.zh-CN.md) |
 | **上一预览版** | **0.7.2-dev.12** | [Mac DMG](https://github.com/whnnick/readycheck/releases/download/v0.7.2-dev.12/ReadyCheck-0.7.2-dev.12-macos.dmg) · [Windows ZIP](https://github.com/whnnick/readycheck/releases/download/v0.7.2-dev.12/ReadyCheck-0.7.2-dev.12-windows-x64-portable.zip) |
 
-稳定版下载为 0.7.5，安装包检查、Windows 运行器结果和设备边界见[验收记录](docs/versions/0.7.5/QA.zh-CN.md)。
+两端安装包与验收记录见[QA](docs/versions/0.8.0/QA.zh-CN.md).
 
 <p align="center"><img src="docs/versions/0.7.0/evidence/0.7.0-codex-overview-zh.png" alt="ReadyCheck 0.7.0 原生 Codex 总览：5小时与7天剩余额度、重置节点及本机历史；合成数据" width="760"></p>
 <p align="center"><sub>0.7.0 Codex 界面。所有截图均使用合成数据，不是真实账户。</sub></p>
@@ -55,9 +55,11 @@ macOS 还支持独立的 DeepSeek API Key 连接：按币种显示官方余额�
 
 ## 补充支持：Meta Muse 应用周额度
 
-在**设置 → 连接 → Muse** 中打开独立登录窗口，登录后点击“完成并读取额度”。提供周剩余额度、重置、套餐及服务端提供的额外额度/续期标签，每 5 分钟自动刷新，支持总览、菜单栏、胶囊、贴边、卡片与刘海。此连接面向 muse.ai 个人助手，当前不含逐日 Token 历史或 Muse 专属提醒。
+在**设置 → 连接 → Muse** 中打开独立登录窗口，登录后点击“完成并读取额度”。提供周剩余额度、重置、套餐及服务端提供的额外额度/续期标签，每分钟自动刷新，支持总览、菜单栏、胶囊、贴边、卡片与刘海。此连接面向 muse.ai 个人助手，当前不含逐日 Token 历史或 Muse 专属提醒。
 
-Codex 与 DeepSeek 已有真实连接验收；Muse 已通过本机真实登录、订阅读取、手动刷新与用量页检查，其他账号尚未验收。服务目录现有 11 项，其中其余八项仍待接入，见[实施范围](docs/versions/0.7.0/TECHNICAL.zh-CN.md)。
+## Claude Code 会话额度
+
+在 **设置 → 连接 → Claude Code** 使用官方 CLI 登录，选择工作目录并启动会话。首次回复后，ReadyCheck 从这次会话的状态栏读取订阅额度，每分钟检查一次。退出会话或停止读取会清除读数，退出登录后胶囊自动隐藏该服务。
 
 ## 单位和来源说清楚
 
@@ -79,7 +81,7 @@ Codex 与 DeepSeek 已有真实连接验收；Muse 已通过本机真实登录�
 
 | 平台 | 当前范围 |
 | --- | --- |
-| **macOS / Apple silicon / 14+** | Codex、DeepSeek、Muse 及聚合胶囊。**543 项 Swift 回归及 11 项读取器 JavaScript 测试通过**，另有原生窗口和安装版实测。[QA](docs/versions/0.7.0/QA.zh-CN.md)。 |
+| **macOS / Apple silicon / 14+** | Codex、Claude Code、Muse、DeepSeek [验收](docs/versions/0.8.0/QA.zh-CN.md) |
 | **Windows x64** | 独立 Electron Codex 客户端与便携 ZIP，Windows 运行器上的服务、UI 冒烟及原生网络栈检查通过。原报 OAuth 403 电脑的真实账号结果仍有待验证。[Windows QA](docs/WINDOWS_QA.zh-CN.md)。 |
 
 其他账号、全部显示/Spaces/全屏组合、系统登录及每种真实提醒边界尚未全面验收，实际证据和发布门槛见[黑盒检查](docs/versions/0.7.0/QA.zh-CN.md)。
@@ -101,4 +103,4 @@ scripts/build_and_run.sh
 
 分发安装包遵循[发布流程](docs/RELEASE.zh-CN.md)；Windows 使用 Node.js 22.12–24 和现有打包脚本。另见[贡献指南](CONTRIBUTING.md)与[安全政策](SECURITY.md)。
 
-[当前计划](docs/versions/0.7.0/PLAN.zh-CN.md) · [技术范围](docs/versions/0.7.0/TECHNICAL.zh-CN.md) · [更新日志](CHANGELOG.zh-CN.md) · [版本归档](docs/VERSIONS.md) · [问题反馈](https://github.com/whnnick/readycheck/issues) · [MIT 许可](LICENSE)
+[0.8.0 Claude Code 计划](docs/versions/0.8.0/PLAN.zh-CN.md) · [0.7.0 计划](docs/versions/0.7.0/PLAN.zh-CN.md) · [技术范围](docs/versions/0.7.0/TECHNICAL.zh-CN.md) · [更新日志](CHANGELOG.zh-CN.md) · [版本归档](docs/VERSIONS.md) · [问题反馈](https://github.com/whnnick/readycheck/issues) · [MIT 许可](LICENSE)

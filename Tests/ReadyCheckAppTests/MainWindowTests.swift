@@ -308,10 +308,11 @@ final class MainWindowTests: XCTestCase {
                 let maximum = document.bounds.height - scroll.contentView.bounds.height
                 XCTAssertEqual(scroll.contentView.bounds.minY, 0, accuracy: 1)
                 if size.height == 420 {
-                    XCTAssertGreaterThan(maximum, 100, "Long About content must belong to the scroll document")
+                    XCTAssertGreaterThan(maximum, 0, "The minimum window must allow scrolling through About")
                     scroll.contentView.scroll(to: NSPoint(x: 0, y: max(0, maximum)))
                     scroll.reflectScrolledClipView(scroll.contentView)
-                    XCTAssertGreaterThan(scroll.contentView.bounds.minY, 100)
+                    XCTAssertEqual(scroll.contentView.bounds.maxY, document.bounds.maxY, accuracy: 1,
+                                   "Scrolling must reach the bottom of About in both languages")
                     scroll.contentView.scroll(to: .zero)
                     scroll.reflectScrolledClipView(scroll.contentView)
                     XCTAssertEqual(scroll.contentView.bounds.minY, 0, accuracy: 1)

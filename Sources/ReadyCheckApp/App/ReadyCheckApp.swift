@@ -52,7 +52,15 @@ final class ReadyCheckApplication: NSObject, NSApplicationDelegate {
     }
 
     static func main() {
+        if ClaudeStatusSession.handleCommand(CommandLine.arguments) { return }
         let application = NSApplication.shared
+        #if DEBUG
+        if Bundle.main.bundleIdentifier == ClaudeCodePreviewApplication.bundleIdentifier {
+            ClaudeCodePreviewApplication.run(application)
+            return
+        }
+        #endif
+        #if !READYCHECK_CLAUDE_DEV
         if Bundle.main.bundleURL.pathExtension == "app" {
             let status = LSRegisterURL(Bundle.main.bundleURL as CFURL, true)
             if status != noErr {
@@ -60,6 +68,7 @@ final class ReadyCheckApplication: NSObject, NSApplicationDelegate {
                     .error("Application registration failed: \(status)")
             }
         }
+        #endif
         let delegate = ReadyCheckApplication()
         readyCheckApplicationDelegate = delegate
         application.delegate = delegate
@@ -90,6 +99,20 @@ final class ReadyCheckApplication: NSObject, NSApplicationDelegate {
             await appModel.checkForUpdates(isManual: false)
             appModel.restoreFloatingWidgetIfNeeded()
             appModel.restoreNotchStatusIfNeeded()
+            #if READYCHECK_CLAUDE_DEV
+            if ProcessInfo.processInfo.environment["READYCHECK_REPORT_CONNECTION_RECOVERY"] == "1" {
+                for delay in [0, 18] {
+                    if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
+                    let visible = appModel.quickDisplayServices.map(\.rawValue).joined(separator: ",")
+                    let codex = appModel.snapshots.first { $0.providerId == "codex-oauth" }
+                    let deepSeek = appModel.deepSeek
+                    let muse = appModel.muse
+                    Logger(subsystem: "com.readycheck.app", category: "DevelopmentRecovery").notice(
+                        "visible=\(visible, privacy: .public) codexState=\(String(describing: self.appModel.codexOAuthStatus), privacy: .public) codexKeychain=\(codex?.errors.contains("oauth.error.keychainUnavailable") == true, privacy: .public) deepSeekKeychain=\(deepSeek.credentialError, privacy: .public) deepSeekBusy=\(deepSeek.isBusy, privacy: .public) deepSeekError=\(String(describing: deepSeek.error), privacy: .public) museBusy=\(muse.isBusy, privacy: .public) museError=\(String(describing: muse.error), privacy: .public)"
+                    )
+                }
+            }
+            #endif
         }
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -104,6 +127,7 @@ final class ReadyCheckApplication: NSObject, NSApplicationDelegate {
         Task {
             await appModel.reloadNotificationReadiness()
             appModel.reloadLaunchAtLoginStatus()
+            await appModel.refreshClaudeCodeLogin()
         }
     }
 
@@ -116,6 +140,7 @@ final class ReadyCheckApplication: NSObject, NSApplicationDelegate {
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         appModel.stopRateLimitMonitoring()
         appModel.stopResetCreditAutomation()
+        appModel.claudeCodeCapsuleSource.stop()
         appModel.stopCodexMonitoring()
         appModel.stopDeepSeekMonitoring()
     }
@@ -382,6 +407,15 @@ final class ReadyCheckAppModel {
         }
     }
     var snapshots: [ProviderQuotaSnapshot] = []
+    var claudeCodeCapsulePreviewEnabled = false
+    var claudeCodeCapsuleSample: ClaudeCodeStatusLineSample?
+    let claudeCodeCapsuleSource = ClaudeCodeCapsuleSource()
+    var claudeCodeCLIConnection = ClaudeCodeCLIConnection()
+    var claudeCodeConnectionSelected = false
+    var showClaudeInCapsule: Bool {
+        didSet { widgetVisibilityDefaults.set(!showClaudeInCapsule, forKey: "ReadyCheck.hideClaudeInCapsule") }
+    }
+
     var quotaHistorySamples: [QuotaHistorySample] = []
     var hasUnassignedLegacyHistory = false
     var recoveryReminderRequest: QuotaRecoveryRequest?
@@ -531,6 +565,7 @@ final class ReadyCheckAppModel {
             Self.defaultQuotaReminderURL.deletingLastPathComponent().appendingPathComponent("reset-credit-automation.json"))
         self.resetCreditClient = resetCreditClient
         self.widgetVisibilityDefaults = widgetVisibilityDefaults
+        self.showClaudeInCapsule = !widgetVisibilityDefaults.bool(forKey: "ReadyCheck.hideClaudeInCapsule")
         self.quickDisplaySelection = Set(widgetVisibilityDefaults.stringArray(forKey: Self.quickDisplaySelectionKey)?
             .compactMap(ServiceSettingsTarget.init(rawValue:)) ?? ServiceSettingsTarget.allCases)
         self.widgetVisible = WidgetVisibilityPreference.value(defaults: widgetVisibilityDefaults)
@@ -1330,9 +1365,21 @@ final class ReadyCheckAppModel {
             settingsReturnToCatalog = fromCatalog
         }
         if fromCatalog { showServiceCatalog = false }
+        claudeCodeConnectionSelected = false
         serviceSettingsTarget = target
         mainSettingsSection = section
         mainWindowPage = .settings
+    }
+
+    func refreshClaudeCodeLogin(force: Bool = true) async {
+        guard await claudeCodeCLIConnection.refresh(force: force) else { return }
+        claudeCodeCapsuleSource.refresh(account: claudeCodeCLIConnection.account)
+    }
+
+    func openClaudeCodeConnectionSettings() {
+        openServiceSettings(.codex, section: .connection)
+        claudeCodeConnectionSelected = true
+        openMainWindowFromWidget()
     }
 
     var settingsReturnTitle: String {
@@ -1488,6 +1535,7 @@ final class ReadyCheckAppModel {
             while !Task.isCancelled {
                 let delay: TimeInterval
                 if let self {
+                    await self.refreshClaudeCodeLogin(force: false)
                     let now = Date()
                     if self.shouldAutomaticallyRefresh(now: now) {
                         await self.refresh(reason: .automatic)

@@ -1,3 +1,3 @@
 public enum ReadyCheckCore {
-    public static let version = "0.7.5"
+    public static let version = "0.8.0"
 }

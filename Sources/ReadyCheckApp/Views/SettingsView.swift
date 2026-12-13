@@ -2,6 +2,25 @@ import AppKit
 import ReadyCheckCore
 import SwiftUI
 
+private enum SettingsPlatform: Hashable {
+    case service(ServiceSettingsTarget)
+    case claudeCode
+
+    var title: String {
+        switch self {
+        case .service(let service): service.title
+        case .claudeCode: "Claude Code"
+        }
+    }
+
+    var connectionLabel: String {
+        switch self {
+        case .service(let service): service.presentation.connectionMethod.title
+        case .claudeCode: "CLI"
+        }
+    }
+}
+
 struct SettingsView: View {
     @Bindable var model: ReadyCheckAppModel
     var navigationFocus = NavigationFocusAppearance()
@@ -10,7 +29,7 @@ struct SettingsView: View {
     @State private var accountDetailsExpanded = true
     @State private var showDeepSeekKey = false
     @FocusState private var deepSeekConnectFocused: Bool
-    @FocusState private var settingsPlatformFocus: ServiceSettingsTarget?
+    @FocusState private var settingsPlatformFocus: SettingsPlatform?
     @State private var restoreSettingsPlatformFocus = false
     @State private var catalogQuery = ""
     @State private var catalogBatch = 0
@@ -24,7 +43,7 @@ struct SettingsView: View {
     }
     private var scrollIdentity: String {
         model.mainNavigationRequest.uuidString + model.mainWindowPage.rawValue + (model.mainWindowPage == .settings
-            ? "-\(model.mainSettingsSection.rawValue)-\(model.serviceSettingsTarget.rawValue)"
+            ? "-\(model.mainSettingsSection.rawValue)-\(selectedSettingsPlatform.title)"
             : "-\(model.selectedService.rawValue)")
     }
     private func scrollOffset(_ identity: String) -> Binding<CGFloat> {
@@ -301,22 +320,36 @@ struct SettingsView: View {
             }
             MainSettingsSectionPicker(model: model, focusAppearance: navigationFocus)
             Text(model.localization.text("navigation.settings") + " / " + model.localization.text(model.mainSettingsSection.titleKey)
-                + ([MainSettingsSection.reminders, .connection].contains(model.mainSettingsSection) ? " / " + model.serviceSettingsTarget.title : ""))
+                + ([MainSettingsSection.reminders, .connection].contains(model.mainSettingsSection) ? " / " + selectedSettingsPlatform.title : ""))
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
 
+    private var selectedSettingsPlatform: SettingsPlatform {
+        if model.mainSettingsSection == .connection,
+           model.claudeCodeConnectionSelected { return .claudeCode }
+        return .service(model.serviceSettingsTarget)
+    }
+
+    private var settingsPlatforms: [SettingsPlatform] {
+        var options = ServiceSettingsTarget.allCases.map(SettingsPlatform.service)
+        if model.mainSettingsSection == .connection {
+            options.insert(.claudeCode, at: 1)
+        }
+        return options
+    }
+
     private var settingsPlatformPicker: some View {
         HStack(spacing: 3) {
-            ForEach(ServiceSettingsTarget.allCases, id: \.self) { service in
+            ForEach(settingsPlatforms, id: \.self) { platform in
                 VStack(alignment: .leading, spacing: 4) {
                     if model.mainSettingsSection == .connection {
-                        Text(service.presentation.connectionMethod.title)
+                        Text(platform.connectionLabel)
                             .font(.caption2.weight(.medium))
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 12)
                     }
-                    settingsPlatformButton(service)
+                    settingsPlatformButton(platform)
                 }
             }
         }
@@ -325,34 +358,43 @@ struct SettingsView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(model.language == .zhCN ? "平台" : "Platform")
         .onMoveCommand { direction in
-            let services = ServiceSettingsTarget.allCases
-            let index = services.firstIndex(of: model.serviceSettingsTarget) ?? 0
-            if direction == .left { selectSettingsPlatform(services[max(0, index - 1)]) }
-            if direction == .right { selectSettingsPlatform(services[min(services.count - 1, index + 1)]) }
+            let platforms = settingsPlatforms
+            let index = platforms.firstIndex(of: selectedSettingsPlatform) ?? 0
+            if direction == .left { selectSettingsPlatform(platforms[max(0, index - 1)]) }
+            if direction == .right { selectSettingsPlatform(platforms[min(platforms.count - 1, index + 1)]) }
         }
-        .task(id: model.serviceSettingsTarget) {
+        .task(id: selectedSettingsPlatform) {
             guard restoreSettingsPlatformFocus else { return }
             await Task.yield()
             guard !Task.isCancelled else { return }
-            settingsPlatformFocus = model.serviceSettingsTarget
+            settingsPlatformFocus = selectedSettingsPlatform
             restoreSettingsPlatformFocus = false
         }
     }
 
-    private func selectSettingsPlatform(_ target: ServiceSettingsTarget) {
-        restoreSettingsPlatformFocus = model.serviceSettingsTarget != target
-        model.serviceSettingsTarget = target
-        settingsPlatformFocus = target
+    private func selectSettingsPlatform(_ platform: SettingsPlatform) {
+        restoreSettingsPlatformFocus = selectedSettingsPlatform != platform
+        switch platform {
+        case .service(let service):
+            if model.mainSettingsSection == .connection { model.claudeCodeConnectionSelected = false }
+            model.serviceSettingsTarget = service
+        case .claudeCode:
+            model.claudeCodeConnectionSelected = true
+        }
+        settingsPlatformFocus = platform
     }
 
-    private func settingsPlatformButton(_ target: ServiceSettingsTarget) -> some View {
-        let isCodex = target == .codex
-        let selected = model.serviceSettingsTarget == target
-        let title = target.title
-        return Button { selectSettingsPlatform(target) } label: {
+    private func settingsPlatformButton(_ platform: SettingsPlatform) -> some View {
+        let selected = selectedSettingsPlatform == platform
+        let title = platform.title
+        return Button { selectSettingsPlatform(platform) } label: {
             HStack(spacing: 6) {
-                if target == .muse { Text("M").font(.caption.weight(.bold)).foregroundStyle(.cyan) }
-                else { ServiceSwitcherIcon(name: isCodex ? "readycheck" : "deepseek", extension: isCodex ? "png" : "svg") }
+                switch platform {
+                case .service(.muse): Text("M").font(.caption.weight(.bold)).foregroundStyle(.cyan)
+                case .service(.codex): ServiceSwitcherIcon(name: "readycheck", extension: "png")
+                case .service(.deepSeek): ServiceSwitcherIcon(name: "deepseek", extension: "svg")
+                case .claudeCode: Image(systemName: "terminal.fill").font(.caption).accessibilityHidden(true)
+                }
                 Text(title)
             }
             .padding(.horizontal, 12).padding(.vertical, 5)
@@ -361,7 +403,7 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .focusable()
-        .focused($settingsPlatformFocus, equals: target)
+        .focused($settingsPlatformFocus, equals: platform)
         .accessibilityLabel(title)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -402,20 +444,32 @@ struct SettingsView: View {
                     .toggleStyle(.switch).controlSize(.small)
                 Text(model.localization.text("settings.hideInFullscreenHelp")).font(.caption).foregroundStyle(.secondary)
             case .connection:
-                if model.serviceSettingsTarget == .muse {
-                    GlassSurface(cornerRadius: 18, renderingMode: .staticSurface) { MuseConnectionControls(model: model) }
-                } else if model.serviceSettingsTarget == .deepSeek {
-                    GlassSurface(cornerRadius: 18, renderingMode: .staticSurface) { DeepSeekConnectionControls(connection: deepSeek, language: model.language) }
-                } else {
-                    GlassSurface(cornerRadius: 18, renderingMode: .staticSurface) { codexOAuthProviderControls }
-                }
-                if model.serviceSettingsTarget != .muse { productSummary }
+                connectionControls
             case .general:
                 GlassSurface(cornerRadius: 18, renderingMode: .staticSurface) { generalControls }
                 GlassSurface(cornerRadius: 18, renderingMode: .staticSurface) { notificationControls }
                 Button(model.localization.text("about.title")) { model.showAboutWindow() }
             }
         }
+    }
+
+    @ViewBuilder private var connectionControls: some View {
+        if selectedSettingsPlatform == .claudeCode {
+            GlassSurface(cornerRadius: 18, renderingMode: .staticSurface) { ClaudeCodeConnectionControls(model: model) }
+        } else {
+            existingConnectionControls
+        }
+    }
+
+    @ViewBuilder private var existingConnectionControls: some View {
+        if model.serviceSettingsTarget == .muse {
+            GlassSurface(cornerRadius: 18, renderingMode: .staticSurface) { MuseConnectionControls(model: model) }
+        } else if model.serviceSettingsTarget == .deepSeek {
+            GlassSurface(cornerRadius: 18, renderingMode: .staticSurface) { DeepSeekConnectionControls(connection: deepSeek, language: model.language) }
+        } else {
+            GlassSurface(cornerRadius: 18, renderingMode: .staticSurface) { codexOAuthProviderControls }
+        }
+        if model.serviceSettingsTarget != .muse { productSummary }
     }
 
     private var quickDisplayControls: some View {
@@ -436,6 +490,17 @@ struct SettingsView: View {
                         Text(model.localization.text(model.isConnectedForQuickDisplay(service)
                             ? "settings.quickDisplayConnected" : "settings.quickDisplayDisconnected"))
                             .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if service == .codex {
+                        HStack {
+                            Toggle(model.language == .zhCN ? "Claude Code（胶囊）" : "Claude Code (capsule)",
+                                   isOn: Binding(get: { model.showClaudeInCapsule }, set: { model.showClaudeInCapsule = $0 }))
+                                .toggleStyle(.checkbox)
+                            Spacer()
+                            Text(model.localization.text(model.claudeCodeCLIConnection.status == .subscriptionLogin
+                                ? "settings.quickDisplayConnected" : "settings.quickDisplayDisconnected"))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
             }

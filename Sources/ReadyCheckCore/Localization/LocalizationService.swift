@@ -16,6 +16,14 @@ public struct LocalizationService: Equatable, Sendable {
 
     private static let tables: [AppLanguage: [String: String]] = [
         .enUS: [
+            "release.claude": "Claude Code on Mac",
+            "release.claudeDetail": "Sign in under Settings → Connection → Claude Code and choose a folder to start a session.",
+            "release.claudeQuota": "Session usage",
+            "release.claudeQuotaDetail": "Open the capsule for 5-hour and 7-day limits, reset times and the latest reading.",
+            "release.claudeExpiry": "When readings clear",
+            "release.claudeExpiryDetail": "Percentages hide after five minutes or when a reset is due. Ending the session or stopping the reader clears both limits.",
+            "release.capsule": "Choose your capsule services",
+            "release.capsuleDetail": "Only connected services appear. Change your selection in Quick Display.",
             "release.deepSeekBalance": "DeepSeek API balances",
             "release.deepSeekBalanceDetail": "Connect an API key to see total, granted and topped-up balances, local decreases and balance reminders. Website/app chat usage is separate; no model-generation requests.",
             "release.platformSettings": "Settings for each platform",
@@ -674,6 +682,14 @@ public struct LocalizationService: Equatable, Sendable {
             "quota.window.openai.monthly": "Monthly spend"
         ],
         .zhCN: [
+            "release.claude": "Mac 接入 Claude Code",
+            "release.claudeDetail": "在设置 → 连接 → Claude Code 登录，选择目录启动会话。",
+            "release.claudeQuota": "查看会话额度",
+            "release.claudeQuotaDetail": "点开胶囊可查看 5 小时和 7 天额度、重置时间及上次读取时间。",
+            "release.claudeExpiry": "读数何时清除",
+            "release.claudeExpiryDetail": "读数超过五分钟或到达重置时间后，胶囊隐藏百分比。退出会话或停止读取会清除两个周期的读数。",
+            "release.capsule": "选择胶囊服务",
+            "release.capsuleDetail": "仅显示已连接的服务，可在快捷显示里调整。",
             "release.deepSeekBalance": "DeepSeek API 余额",
             "release.deepSeekBalanceDetail": "通过 API Key 查看总余额、赠送与充值分项、本机余额减少及余额提醒。网页和手机聊天用量单独计算，不发起模型生成请求。",
             "release.platformSettings": "按平台管理连接和提醒",

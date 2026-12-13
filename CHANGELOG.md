@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.8.0 - 2026-12-13
+
+- The Mac capsule shows Claude Code when you sign in and select it in Quick Display. Click the row for 5-hour and 7-day remaining quota, reset times and the last reading. [Release notes](docs/versions/0.8.0/RELEASE_NOTES.md)
+
+## 0.8.0-dev.6 - 2026-12-11
+
+- Added Claude Code to Settings → Connection with the official CLI sign-in and a connection shortcut in the capsule. The capsule hides Claude Code while signed out and clears its sample after sign-out. [Verification](docs/versions/0.8.0/QA.md).
+
+## 0.8.0-dev.4 - 2026-12-11
+
+- The full Mac development build keeps the existing ReadyCheck window, settings, and capsule actions. Claude Code appears in the aggregate capsule and can display a user-selected local sample. [Verification](docs/versions/0.8.0/QA.md).
+
+## 0.8.0-dev.3 - 2026-12-11
+
+- The Mac development preview opens the native ReadyCheck desktop capsule. Codex and Claude Code sample rows share the existing selection and pinning behavior. [Verification](docs/versions/0.8.0/QA.md).
+
+## 0.8.0-dev.2 - 2026-12-11
+
+- The local Mac preview can now read a sample written by the status-line probe. It follows file updates, removes unavailable readings and waits for a fresh sample after a reset. [Verification](docs/versions/0.8.0/QA.md).
+
+## 0.8.0-dev.1 - 2026-12-11
+
+- Added a local Mac preview with selectable Codex and Claude Code sample readings, three quota states, and Chinese and English. [Verification](docs/versions/0.8.0/QA.md).
+
 ## 0.7.5 - 2026-11-27
 
 - Click anywhere on a service row to preview it, or drag the row or a grip to move the aggregate capsule. Small pointer movement still counts as a click.

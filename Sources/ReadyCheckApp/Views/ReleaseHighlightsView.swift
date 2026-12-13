@@ -5,10 +5,10 @@ struct ReleaseHighlightsView: View {
     let localization: LocalizationService
 
     private let features = [
-        ("creditcard", "release.deepSeekBalance", "release.deepSeekBalanceDetail"),
-        ("person.crop.circle", "release.platformSettings", "release.platformSettingsDetail"),
-        ("macbook", "release.notchCapsule", "release.notchCapsuleDetail"),
-        ("square.stack", "release.retained", "release.retainedDetail")
+        ("terminal", "release.claude", "release.claudeDetail"),
+        ("clock", "release.claudeQuota", "release.claudeQuotaDetail"),
+        ("hourglass", "release.claudeExpiry", "release.claudeExpiryDetail"),
+        ("slider.horizontal.3", "release.capsule", "release.capsuleDetail")
     ]
 
     var body: some View {

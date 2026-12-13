@@ -4,10 +4,10 @@ import SwiftUI
 
 @MainActor @Observable
 final class AggregateCapsuleDetailState {
-    var service: ServiceSettingsTarget
+    var service: AggregateCapsuleService
     var isPinned: Bool
 
-    init(service: ServiceSettingsTarget = .codex, isPinned: Bool = false) {
+    init(service: AggregateCapsuleService = .codex, isPinned: Bool = false) {
         self.service = service
         self.isPinned = isPinned
     }
@@ -20,17 +20,46 @@ struct AggregateCapsuleDetailView: View {
     let onHover: (Bool) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var now = Date()
-    private var service: ServiceSettingsTarget { state.service }
+    private var service: AggregateCapsuleService { state.service }
 
     var body: some View {
         VStack(spacing: 12) {
-            WidgetDetailHeader(model: model, now: now, isPinned: state.isPinned, onTogglePin: onTogglePin, service: service)
+            if let target = service.settingsTarget {
+                WidgetDetailHeader(model: model, now: now, isPinned: state.isPinned, onTogglePin: onTogglePin, service: target)
+            } else {
+                HStack {
+                    Label(service.title, systemImage: "terminal.fill")
+                        .font(.headline).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button(action: onTogglePin) {
+                        Label(model.localization.text(state.isPinned ? "widget.pinStateOn" : "widget.pinStateOff"),
+                              systemImage: state.isPinned ? "pin.fill" : "pin")
+                    }
+                    .accessibilityLabel(model.localization.text(state.isPinned ? "widget.unpinDetails" : "widget.pinDetails"))
+                }
+            }
+            if model.isAggregateFixture, service.settingsTarget != nil {
+                Text(model.language == .zhCN ? "样例数据" : "Sample data")
+                    .font(.callout).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             Divider().overlay(.white.opacity(0.08))
             ZStack {
                 ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: 16) {
                         switch service {
                         case .codex: codexDetails
+                        case .claudeCode:
+                            if model.isAggregateFixture {
+                                Text(model.language == .zhCN ? "样例数据" : "Sample data")
+                                    .font(.callout).foregroundStyle(.secondary)
+                                ClaudeCodeSampleDetails(sample: model.visibleClaudeCodeSample, now: now,
+                                    chinese: model.language == .zhCN, tint: .purple)
+                            } else {
+                                ClaudeCodeCapsuleSourceView(source: model.claudeCodeCapsuleSource,
+                                    now: now, chinese: model.language == .zhCN,
+                                    openConnection: model.openClaudeCodeConnectionSettings)
+                            }
                         case .muse: MuseUsageView(connection: model.muse, language: model.language, now: now,
                             progressColor: AggregateServiceMark.ringColor(model.muse.remainingRatio(now: now), normal: AggregateServiceMark.tint(.muse)))
                         case .deepSeek:
@@ -48,11 +77,13 @@ struct AggregateCapsuleDetailView: View {
                 .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 4)), removal: .opacity))
             }
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.20), value: service)
-            WidgetDetailFooter(model: model, openMainWindow: {
-                model.selectedService = service
-                model.mainWindowPage = .overview
-                model.openMainWindowFromWidget()
-            }, service: service)
+            if !model.isAggregateFixture, let target = service.settingsTarget {
+                WidgetDetailFooter(model: model, openMainWindow: {
+                    model.selectedService = target
+                    model.mainWindowPage = .overview
+                    model.openMainWindowFromWidget()
+                }, service: target)
+            }
         }
         .padding(16).foregroundStyle(.white).environment(\.colorScheme, .dark)
         .background(AggregateCapsuleSurface())

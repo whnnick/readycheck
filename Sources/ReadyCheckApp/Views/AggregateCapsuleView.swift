@@ -3,8 +3,34 @@ import Observation
 import ReadyCheckCore
 import SwiftUI
 
+enum AggregateCapsuleService: String {
+    case codex, muse, deepSeek
+    case claudeCode
+
+    var settingsTarget: ServiceSettingsTarget? { ServiceSettingsTarget(rawValue: rawValue) }
+    var title: String { settingsTarget?.title ?? "Claude Code" }
+}
+
+extension ReadyCheckAppModel {
+    var aggregateServices: [AggregateCapsuleService] {
+        var services = quickDisplayServices.compactMap { AggregateCapsuleService(rawValue: $0.rawValue) }
+        if claudeCodeCapsulePreviewEnabled || (showClaudeInCapsule && claudeCodeCLIConnection.status == .subscriptionLogin) {
+            services.insert(.claudeCode, at: services.first == .codex ? 1 : 0)
+        }
+        return services
+    }
+
+    var visibleClaudeCodeSample: ClaudeCodeStatusLineSample? {
+        isAggregateFixture ? claudeCodeCapsuleSample : claudeCodeCapsuleSource.sample
+    }
+
+    var isAggregateFixture: Bool {
+        claudeCodeCapsulePreviewEnabled
+    }
+}
+
 struct AggregateServiceSummary: Identifiable {
-    let id: ServiceSettingsTarget
+    let id: AggregateCapsuleService
     let title: String
     let value: String
     let primaryPeriod: String?
@@ -31,7 +57,7 @@ struct AggregateServiceSummary: Identifiable {
         } else {
             codexCaption = zh ? "暂无读数" : "No reading"
         }
-        return model.quickDisplayServices.map { service in
+        return model.aggregateServices.map { service in
             switch service {
             case .codex:
                 return Self(id: service, title: service.title, value: QuotaFormatters.percentageText(for: ratio(primary ?? weekly)),
@@ -43,6 +69,18 @@ struct AggregateServiceSummary: Identifiable {
                     primaryPeriod: nil, caption: remaining != nil ? (zh ? "7d 周额度" : "7d weekly")
                         : model.muse.isBusy ? (zh ? "读取中" : "Reading") : (zh ? "待连接/刷新" : "Connect / refresh"),
                     rings: [remaining])
+            case .claudeCode:
+                let sample = model.visibleClaudeCodeSample
+                let fiveHour = sample?.reading(.fiveHour, now: now).ratio
+                let sevenDay = sample?.reading(.sevenDay, now: now).ratio
+                let caption = model.isAggregateFixture
+                    ? (zh ? "样例数据" : "Sample data")
+                    : model.claudeCodeCapsuleSource.statusLabel(chinese: zh)
+                return Self(id: service, title: service.title,
+                    value: QuotaFormatters.percentageText(for: fiveHour ?? sevenDay),
+                    primaryPeriod: fiveHour != nil ? "5h" : sevenDay != nil ? "7d" : nil,
+                    caption: caption,
+                    rings: fiveHour != nil ? [fiveHour, sevenDay] : [sevenDay])
             case .deepSeek:
                 return Self(id: service, title: service.title, value: balanceValid ? (balance.map { BalanceSurfaceReading.amount($0.total) } ?? "—") : "—",
                     primaryPeriod: nil, caption: balanceCaption, rings: [])
@@ -53,10 +91,10 @@ struct AggregateServiceSummary: Identifiable {
 
 @MainActor @Observable
 final class AggregateCapsuleRailSelection {
-    var service: ServiceSettingsTarget?
+    var service: AggregateCapsuleService?
     var isPinned: Bool
 
-    init(service: ServiceSettingsTarget? = nil, isPinned: Bool = false) {
+    init(service: AggregateCapsuleService? = nil, isPinned: Bool = false) {
         self.service = service
         self.isPinned = isPinned
     }
@@ -70,11 +108,11 @@ struct AggregateCapsuleView: View {
 
     enum PointerTarget: Equatable {
         case grip
-        case service(ServiceSettingsTarget)
+        case service(AggregateCapsuleService)
         case quickDisplay
     }
 
-    static func pointerTarget(at point: CGPoint, size: CGSize, services: [ServiceSettingsTarget]) -> PointerTarget? {
+    static func pointerTarget(at point: CGPoint, size: CGSize, services: [AggregateCapsuleService]) -> PointerTarget? {
         let radius = min(size.width, size.height) / 2
         let outline = NSBezierPath(roundedRect: CGRect(origin: .zero, size: size), xRadius: radius, yRadius: radius)
         guard outline.contains(point) else { return nil }
@@ -91,10 +129,11 @@ struct AggregateCapsuleView: View {
 
     let model: ReadyCheckAppModel
     var selection = AggregateCapsuleRailSelection()
-    let onSelect: (ServiceSettingsTarget) -> Void
-    let onHover: (ServiceSettingsTarget, Bool) -> Void
+    let onSelect: (AggregateCapsuleService) -> Void
+    let onHover: (AggregateCapsuleService, Bool) -> Void
     var onLeaveRail: () -> Void = {}
     var onServicesChanged: () -> Void = {}
+    var onClosePreview: () -> Void = {}
     @State private var now = Date()
 
     private var moreActionsLabel: String { model.language == .zhCN ? "胶囊更多操作" : "More capsule actions" }
@@ -145,7 +184,7 @@ struct AggregateCapsuleView: View {
         .onHover { if !$0 { onLeaveRail() } }
         .contextMenu { actions }
         .task { while !Task.isCancelled { now = Date(); try? await Task.sleep(for: .seconds(1)) } }
-        .onChange(of: model.quickDisplayServices) { onServicesChanged() }
+        .onChange(of: model.aggregateServices) { onServicesChanged() }
         .onChange(of: model.muse.observedAt) { _, _ in now = Date() }
     }
 
@@ -155,11 +194,15 @@ struct AggregateCapsuleView: View {
     }
 
     @ViewBuilder private var actions: some View {
-        Button(model.localization.text("bubble.openMainWindow")) { model.openMainWindowFromWidget() }
-        Button(model.localization.text("settings.quickDisplay"), action: model.showQuickDisplaySettings)
-        Button(model.localization.text("action.resetWidgetPosition")) { model.resetFloatingWidgetPosition() }
-        Button(model.language == .zhCN ? "稍后显示（15 分钟）" : "Snooze for 15 minutes") { model.snoozeFloatingWidget(minutes: 15) }
-        Button(model.localization.text("action.hideWidget")) { model.hideFloatingWidget() }
+        if model.isAggregateFixture {
+            Button(model.language == .zhCN ? "关闭样例胶囊" : "Close sample capsule", action: onClosePreview)
+        } else {
+            Button(model.localization.text("bubble.openMainWindow")) { model.openMainWindowFromWidget() }
+            Button(model.localization.text("settings.quickDisplay"), action: model.showQuickDisplaySettings)
+            Button(model.localization.text("action.resetWidgetPosition")) { model.resetFloatingWidgetPosition() }
+            Button(model.language == .zhCN ? "稍后显示（15 分钟）" : "Snooze for 15 minutes") { model.snoozeFloatingWidget(minutes: 15) }
+            Button(model.localization.text("action.hideWidget")) { model.hideFloatingWidget() }
+        }
     }
 }
 
@@ -198,12 +241,19 @@ private struct AggregateCapsuleItem: View {
 
     private var content: some View {
         let shape = RoundedRectangle(cornerRadius: 12)
-        let tint = AggregateServiceMark.tint(item.id)
+        let tint = item.id.settingsTarget.map(AggregateServiceMark.tint) ?? .purple
         let hoverAnimation: Animation? = reduceMotion ? nil : .timingCurve(0.23, 1, 0.32, 1, duration: 0.15)
         return VStack(spacing: 0) {
-            AggregateServiceMark(service: item.id, rings: item.rings, compact: true)
-                .frame(width: 28, height: 28)
-                .scaleEffect(isHovered && !reduceMotion ? 1.08 : 1)
+            Group {
+                if let service = item.id.settingsTarget {
+                    AggregateServiceMark(service: service, rings: item.rings, compact: true)
+                } else {
+                    Image(systemName: "terminal.fill").font(.system(size: 16, weight: .medium))
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(width: 28, height: 28)
+            .scaleEffect(isHovered && !reduceMotion ? 1.08 : 1)
             Text(item.value)
                 .font(.system(size: 16, weight: .semibold, design: .rounded)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.62)

@@ -19,7 +19,20 @@ EXECUTABLE_TARGET="${MACOS_DIR}/ReadyCheckApp"
 ICONSET_DIR="${BUILD_DIR}/ReadyCheck.iconset"
 ICON_SOURCE="${BUILD_DIR}/ReadyCheckIcon1024.png"
 ICON_ARCHIVE="${BUILD_DIR}/ReadyCheck.icns"
-VERSION="0.7.5"
+VERSION="0.8.0"
+BUILD_VERSION="${VERSION}"
+SWIFT_PRODUCT_ARGS=(--product ReadyCheckApp)
+case "${1:-}" in
+    "") ;;
+    --full-development)
+        if [[ -z "${READYCHECK_DIST_DIR:-}" ]]; then
+            echo "Set READYCHECK_DIST_DIR to an isolated development output directory." >&2
+            exit 2
+        fi
+        SWIFT_PRODUCT_ARGS+=(-Xswiftc -DREADYCHECK_CLAUDE_DEV)
+        ;;
+    *) echo "Usage: $0 [--full-development]" >&2; exit 2 ;;
+esac
 PREVIEW_SIGNING_IDENTITY="ReadyCheck Preview Signing"
 
 resolve_signing_identity() {
@@ -45,7 +58,7 @@ mkdir -p "${DIST_DIR}"
 find "${DIST_DIR}" -maxdepth 1 -type d -name "ReadyCheck*.app" -exec rm -rf {} +
 
 swift build --build-system native --disable-sandbox --scratch-path "${BUILD_DIR}" -c release \
-    -debug-info-format none --product ReadyCheckApp
+    -debug-info-format none "${SWIFT_PRODUCT_ARGS[@]}"
 
 mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}"
 cp "${EXECUTABLE_SOURCE}" "${EXECUTABLE_TARGET}"
@@ -103,7 +116,7 @@ cat > "${CONTENTS_DIR}/Info.plist" <<'PLIST'
     <key>CFBundleShortVersionString</key>
     <string>__VERSION__</string>
     <key>CFBundleVersion</key>
-    <string>__VERSION__</string>
+    <string>__BUILD_VERSION__</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSUIElement</key>
@@ -114,7 +127,7 @@ cat > "${CONTENTS_DIR}/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-perl -0pi -e "s/__VERSION__/${VERSION}/g; s/__ICON_FILE__/${ICON_FILE}/g" "${CONTENTS_DIR}/Info.plist"
+perl -0pi -e "s/__VERSION__/${VERSION}/g; s/__BUILD_VERSION__/${BUILD_VERSION}/g; s/__ICON_FILE__/${ICON_FILE}/g" "${CONTENTS_DIR}/Info.plist"
 test -s "${RESOURCES_DIR}/${ICON_FILE}"
 printf "APPL????" > "${CONTENTS_DIR}/PkgInfo"
 
