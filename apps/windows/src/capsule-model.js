@@ -1,12 +1,12 @@
 "use strict";
 
 const capsuleModel = (() => {
-  const names = {codex:"Codex", claude:"Claude Code", muse:"Muse", deepseek:"DeepSeek"};
+  const names = {codex:"Codex", claude:"Claude Code", muse:"Muse", deepseek:"DeepSeek",tripo:"Tripo Studio"};
   function deepSeek(payload, at = Date.now()) {
     const balances = payload.balance_infos.map(item => {
       if (!["CNY","USD"].includes(item.currency) ||
           !/^-?\d+(\.\d+)?$/.test(item.total_balance) || !Number.isFinite(Number(item.total_balance))) throw Error("balance");
-      return {unit:item.currency, value:Number(item.total_balance).toFixed(2),
+      return {unit:item.currency, total:Number(item.total_balance), value:Number(item.total_balance).toFixed(2),
         granted:item.granted_balance, paid:item.topped_up_balance};
     });
     if (!balances.length) throw Error("balance");
@@ -58,6 +58,26 @@ const capsuleModel = (() => {
     if (snap && right-x < 16) x=right;
     return {x,y:Math.max(area.y,Math.min(point.y,area.y+area.height-height(count)))};
   }
-  return {rows,names,place,height,deepSeek,muse,claude};
+  function hourlyUsage(history,windowID,now=Date.now()){
+    const start=now-3600000;
+    const bins=Array(12).fill(null);
+    let previous;
+    for(const sample of history){
+      const time=new Date(sample.recordedAt).getTime();
+      if(!(time>=start && time<=now))continue;
+      const value=sample.values.find(item=>item.windowID===windowID);
+      if(!Number.isFinite(value?.remainingRatio)||value.remainingRatio<0||value.remainingRatio>1){
+        previous=null;
+        continue;
+      }
+      if(previous && time>previous.time && time-previous.time<=600000 && value.resetAt===previous.resetAt){
+        const index=Math.min(11,Math.floor((time-start)/300000));
+        bins[index]=(bins[index]??0)+Math.max(0,previous.ratio-value.remainingRatio);
+      }
+      previous={time,ratio:value.remainingRatio,resetAt:value.resetAt};
+    }
+    return bins;
+  }
+  return {rows,names,place,height,deepSeek,muse,claude,hourlyUsage};
 })();
 if (typeof module !== "undefined") module.exports = capsuleModel;

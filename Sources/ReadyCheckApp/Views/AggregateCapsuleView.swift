@@ -5,10 +5,10 @@ import SwiftUI
 
 enum AggregateCapsuleService: String {
     case codex, muse, deepSeek
-    case claudeCode
+    case claudeCode, tripo
 
     var settingsTarget: ServiceSettingsTarget? { ServiceSettingsTarget(rawValue: rawValue) }
-    var title: String { settingsTarget?.title ?? "Claude Code" }
+    var title: String { settingsTarget?.title ?? (self == .tripo ? "Tripo Studio" : "Claude Code") }
 }
 
 extension ReadyCheckAppModel {
@@ -17,6 +17,7 @@ extension ReadyCheckAppModel {
         if claudeCodeCapsulePreviewEnabled || (showClaudeInCapsule && claudeCodeCLIConnection.status == .subscriptionLogin) {
             services.insert(.claudeCode, at: services.first == .codex ? 1 : 0)
         }
+        if tripo.show && tripo.credits != nil && !isAggregateFixture { services.append(.tripo) }
         return services
     }
 
@@ -69,6 +70,9 @@ struct AggregateServiceSummary: Identifiable {
                     primaryPeriod: nil, caption: remaining != nil ? (zh ? "7d 周额度" : "7d weekly")
                         : model.muse.isBusy ? (zh ? "读取中" : "Reading") : (zh ? "待连接/刷新" : "Connect / refresh"),
                     rings: [remaining])
+            case .tripo:
+                return Self(id:service,title:service.title,value:model.tripo.reading(now) ?? "—",
+                    primaryPeriod:zh ? "积分" : "pts",caption:zh ? "网页创作积分" : "Studio credits",rings:[])
             case .claudeCode:
                 let sample = model.visibleClaudeCodeSample
                 let fiveHour = sample?.reading(.fiveHour, now: now).ratio
@@ -248,7 +252,7 @@ private struct AggregateCapsuleItem: View {
                 if let service = item.id.settingsTarget {
                     AggregateServiceMark(service: service, rings: item.rings, compact: true)
                 } else {
-                    Image(systemName: "terminal.fill").font(.system(size: 16, weight: .medium))
+                    Image(systemName: item.id == .tripo ? "cube.fill" : "terminal.fill").font(.system(size: 16, weight: .medium))
                         .accessibilityHidden(true)
                 }
             }

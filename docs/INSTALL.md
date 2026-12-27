@@ -24,8 +24,10 @@ Mac packages use the established self-signed ReadyCheck identity, not Developer 
 | Service | In Settings → Connection | Reading scope |
 | --- | --- | --- |
 | Codex | Select Codex, choose Sign in to ReadyCheck and complete browser OAuth. | Returned quota windows and matching-account capabilities. |
+| Claude Code | Sign in with the local CLI and start a session. | Quota and reset times reported by the session. |
 | Muse | Select Muse, open the separate web sign-in window, sign in and choose Read usage and finish. | Muse personal-agent weekly allowance, reset and plan; not Muse Code/API billing. Live sign-in/read/refresh verified on this Mac. Use Reload page if the official login session expires. |
 | DeepSeek | Select DeepSeek and enter your API Key directly in the native app. | Official API balance, currency and granted/topped-up components; not website/app chat usage. |
+| Tripo Studio | Sign in. If needed, Option-click the remaining count or Alt-click on Windows. | Web creation credits. |
 
 The normal Codex callback uses `localhost:1455`; if automatic completion fails, use the app's final-callback-URL fallback. Treat the complete callback URL as a credential and do not post it publicly.
 
@@ -44,7 +46,7 @@ Existing settings, saved Widget positions, histories and account-specific card c
 - **Overview:** readings, local history and account benefits; current source opens benefits by default.
 - **Settings → Reminders:** independent quota, recovery, expiry and DeepSeek balance rules. Optional automatic card use requires separate account consent.
 - **Settings → Display:** capsule/edge strip, information card, notch, always-on-top and visibility controls. Ordinary capsule clicks preview; only the pin button keeps details open.
-- **Settings → General:** language, refresh cadence, launch at login and update checks.
+- **Settings → General:** language, one-minute refresh information, launch at login and update checks.
 - **Notification history:** delivery/withdrawal records. Card outcomes remain in Card use and checks.
 
 For a source build use the [README instructions](../README.md#build-and-contribute). Distribution validation follows the [release process](RELEASE.md).

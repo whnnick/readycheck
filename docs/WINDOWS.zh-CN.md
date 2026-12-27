@@ -2,14 +2,14 @@
 
 [English](WINDOWS.md) · [Windows QA](WINDOWS_QA.zh-CN.md) · [版本通道](../README.zh-CN.md#选择版本)
 
-**0.8.1-dev.1** Windows 开发版加入竖向气泡、四服务连接、快捷显示、低额提醒和分账号历史。 [功能检查](versions/0.8.1/QA.zh-CN.md)
+**0.8.2** Windows 任务栏横条与桌面胶囊共用快捷显示，补齐程序和托盘图标。双端登录时后台启动，Codex 弹窗显示已用比例和近一小时消耗。两端支持 Tripo Studio 网页创作积分。 [功能检查](versions/0.8.2/QA.zh-CN.md)
 
 解压后运行 ReadyCheck.exe。总览中登录各服务并勾选需要的行。在设置中选择气泡、置顶及 Codex 周期。旧极简模式会自动切换到气泡，原详细模式保留。未登录或全关闭时从托盘打开主窗口恢复。悬停预览，点击固定，Esc 收起。拖动气泡靠近屏幕边缘后松开即可贴边。
 
 ## 当前版本
 
-- 当前稳定正式版下载为 **0.8.0**，见[下载表](../README.zh-CN.md#选择版本)。
-- 0.8.0 已提供源码标签及两端安装包。
+- 当前稳定正式版下载为 **0.8.2**，见[下载表](../README.zh-CN.md#选择版本)。
+- 0.8.2 已提供源码标签及两端安装包。
 - Windows 运行器上的 check/smoke/UI-smoke 及原生 Electron 本机代理测试通过。原报 OAuth 403 的电脑仍无法进行真实账号复现。[CI 证据](https://github.com/whnnick/readycheck/actions/runs/42935175540)。
 
 ## 使用便携包

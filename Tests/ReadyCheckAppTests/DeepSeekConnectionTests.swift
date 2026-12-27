@@ -285,7 +285,8 @@ final class DeepSeekConnectionTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let credential = DeepSeekConnection.Credential(key: "synthetic", connectionID: UUID())
-        let store = RetryCredentialStore(raw: try credential.encode())
+        let original = try credential.encode()
+        let store = RetryCredentialStore(raw: original)
         let connection = DeepSeekConnection(store: store, client: DeepSeekBalanceClient(loader: DeepSeekStub(status: 200)),
             historyStore: DeepSeekBalanceHistoryStore(fileURL: directory.appendingPathComponent("history.json")))
         await connection.refresh()
@@ -295,7 +296,7 @@ final class DeepSeekConnectionTests: XCTestCase {
         XCTAssertTrue(connection.isConnected)
         XCTAssertEqual(connection.connectionID, credential.connectionID)
         let raw = try await store.loadCredential(for: DeepSeekConnection.credentialKey)
-        XCTAssertEqual(raw, try credential.encode())
+        XCTAssertEqual(raw, original)
     }
 
     func testRejectedReplacementPreservesExistingKeyAndSnapshot() async throws {

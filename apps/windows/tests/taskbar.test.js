@@ -1,0 +1,12 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {slot}=require("../src/taskbar");
+const display={bounds:{x:0,y:0,width:1440,height:900},workArea:{x:0,y:0,width:1440,height:852},scaleFactor:1.5};
+const occupied=[[0,220],[800,1600],[1890,2160]];
+assert.deepEqual(slot(display,occupied,240),{x:155,y:852,width:240,height:48});
+assert.equal(slot(display,occupied,400),null);
+assert.equal(slot(display,[],200),null);
+assert.equal(slot({...display,workArea:display.bounds},occupied,200),null);
+assert.equal(slot(display,[[0,1900],[1880,2160]],200),null);
+assert.equal(slot(display,[[0,500],[1700,2160]],200).x,342);
+console.log("Taskbar gap and scaling checks passed");

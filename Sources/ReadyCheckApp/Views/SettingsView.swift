@@ -4,11 +4,12 @@ import SwiftUI
 
 private enum SettingsPlatform: Hashable {
     case service(ServiceSettingsTarget)
-    case claudeCode
+    case claudeCode, tripo
 
     var title: String {
         switch self {
         case .service(let service): service.title
+        case .tripo: "Tripo Studio"
         case .claudeCode: "Claude Code"
         }
     }
@@ -16,6 +17,7 @@ private enum SettingsPlatform: Hashable {
     var connectionLabel: String {
         switch self {
         case .service(let service): service.presentation.connectionMethod.title
+        case .tripo: "Web"
         case .claudeCode: "CLI"
         }
     }
@@ -326,6 +328,7 @@ struct SettingsView: View {
     }
 
     private var selectedSettingsPlatform: SettingsPlatform {
+        if model.mainSettingsSection == .connection, model.tripoSelected { return .tripo }
         if model.mainSettingsSection == .connection,
            model.claudeCodeConnectionSelected { return .claudeCode }
         return .service(model.serviceSettingsTarget)
@@ -335,6 +338,7 @@ struct SettingsView: View {
         var options = ServiceSettingsTarget.allCases.map(SettingsPlatform.service)
         if model.mainSettingsSection == .connection {
             options.insert(.claudeCode, at: 1)
+            options.append(.tripo)
         }
         return options
     }
@@ -374,7 +378,9 @@ struct SettingsView: View {
 
     private func selectSettingsPlatform(_ platform: SettingsPlatform) {
         restoreSettingsPlatformFocus = selectedSettingsPlatform != platform
+        model.tripoSelected = platform == .tripo
         switch platform {
+        case .tripo: model.claudeCodeConnectionSelected = false
         case .service(let service):
             if model.mainSettingsSection == .connection { model.claudeCodeConnectionSelected = false }
             model.serviceSettingsTarget = service
@@ -393,6 +399,7 @@ struct SettingsView: View {
                 case .service(.muse): Text("M").font(.caption.weight(.bold)).foregroundStyle(.cyan)
                 case .service(.codex): ServiceSwitcherIcon(name: "readycheck", extension: "png")
                 case .service(.deepSeek): ServiceSwitcherIcon(name: "deepseek", extension: "svg")
+                case .tripo: Image(systemName: "cube").font(.caption).accessibilityHidden(true)
                 case .claudeCode: Image(systemName: "terminal.fill").font(.caption).accessibilityHidden(true)
                 }
                 Text(title)
@@ -454,7 +461,11 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var connectionControls: some View {
-        if selectedSettingsPlatform == .claudeCode {
+        if selectedSettingsPlatform == .tripo {
+            GlassSurface(cornerRadius: 18, renderingMode: .staticSurface) {
+                TripoControls(connection:model.tripo,chinese:model.language == .zhCN)
+            }
+        } else if selectedSettingsPlatform == .claudeCode {
             GlassSurface(cornerRadius: 18, renderingMode: .staticSurface) { ClaudeCodeConnectionControls(model: model) }
         } else {
             existingConnectionControls
@@ -490,6 +501,15 @@ struct SettingsView: View {
                         Text(model.localization.text(model.isConnectedForQuickDisplay(service)
                             ? "settings.quickDisplayConnected" : "settings.quickDisplayDisconnected"))
                             .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if service == .deepSeek {
+                        HStack {
+                            Toggle("Tripo Studio",isOn: Binding(get:{ model.tripo.show },set:{ model.tripo.show = $0 }))
+                                .toggleStyle(.checkbox)
+                            Spacer()
+                            Text(model.localization.text(model.tripo.credits == nil ? "settings.quickDisplayDisconnected" : "settings.quickDisplayConnected"))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                     if service == .codex {
                         HStack {

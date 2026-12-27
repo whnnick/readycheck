@@ -15,7 +15,7 @@ assert.equal(widgetHTML.includes('data-widget-mode-option="detailed"'), true);
 const styles = source("src/styles.css");
 assert.match(styles, /\[data-surface="widget"\]\s*\{[^}]*overflow:\s*hidden;/s);
 assert.match(styles, /\.widget\s*\{[^}]*height:\s*100vh;[^}]*overflow:\s*hidden;/s);
-assert.match(styles, /\.widget #quotaContent\s*\{[^}]*overflow:\s*hidden;/s);
+assert.match(styles, /\.widget #quotaContent\s*\{[^}]*overflow-y:\s*auto;/s);
 assert.match(styles, /\.segmented-control\s*\{[^}]*-webkit-app-region:\s*no-drag;/s);
 
 const renderer = source("src/renderer.js");

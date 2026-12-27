@@ -13,7 +13,7 @@
       <button data-page="usage">用量</button>
       <button data-page="notifications">通知记录</button>
       <button data-page="settings">设置</button>
-      <small>Windows · 0.8.1-dev.1</small>
+      <small>Windows · 0.8.2</small>
     </nav>
     <main class="app-shell">
       <section class="hero glass">
@@ -43,6 +43,9 @@
             <option value="detailed">详细</option>
           </select>
         </label>
+        <label class="switch-row"><input type="checkbox" id="taskbarVisible"><span>底部任务栏</span></label>
+        <label class="switch-row"><input type="checkbox" id="loginItem"><span>登录时启动</span></label>
+        <small id="taskbarNote" hidden></small>
         <button id="resetWidgetButton">重置位置</button>
       </section>
 
@@ -51,7 +54,6 @@
         <div id="serviceList"></div>
         <div class="quick-options">
           <label>Codex <select id="period"><option>5h</option><option>7d</option></select></label>
-          <label><input type="checkbox" id="loginItem">开机启动</label>
           <details id="alerts"><summary>低额与恢复提醒</summary>
             <form id="alertForm">
               <label>Codex % <input type="number" min="0" max="100" name="lowPercent" placeholder="关闭"></label>
@@ -82,6 +84,10 @@
         </div>
       </section>
 
+      <section class="glass panel" id="balanceTrend" hidden>
+        <div class="section-heading"><h2 id="balanceTitle"></h2><select id="balanceDays"><option value="0">24h</option><option value="1">7d</option><option value="2">30d</option></select></div>
+        <div id="balanceChart"></div><p class="muted" id="balanceNote"></p>
+      </section>
       <section class="usage-card glass">
         <div class="section-heading usage-heading">
           <div>
@@ -116,6 +122,11 @@
         <div id="notificationHistoryList"></div>
       </section>
 
+      <section class="glass panel" id="automation">
+        <label><input type="checkbox" id="autoReset"><strong id="autoLabel"></strong></label>
+        <p class="muted" id="autoInfo"></p>
+        <details><summary id="autoSummary"></summary><div id="autoRecords"></div></details>
+      </section>
       <section class="settings-grid">
         <article class="glass panel">
           <h2>Codex</h2>
@@ -150,6 +161,7 @@
       <p class="muted" id="notificationHistoryDisclaimer">“Windows 已显示”表示 Electron 收到系统 show 事件；横幅停留时间仍取决于 Windows 通知设置。</p>
       <div id="notificationHistoryDialogList" class="notification-history-dialog-list"></div>
     </dialog>
+    <script src="./language.js"></script>
     <script src="./capsule-model.js"></script>
     <script src="./capsule.js"></script>
     <script src="./renderer.js"></script>

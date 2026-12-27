@@ -13,6 +13,13 @@ final class AggregateCapsuleDetailState {
     }
 }
 
+enum CapsuleUsage {
+    static func used(_ remaining: Double?) -> Int? {
+        guard let remaining, (0...1).contains(remaining) else { return nil }
+        return 100 - Int((remaining * 100).rounded())
+    }
+}
+
 struct AggregateCapsuleDetailView: View {
     let model: ReadyCheckAppModel
     let state: AggregateCapsuleDetailState
@@ -28,7 +35,7 @@ struct AggregateCapsuleDetailView: View {
                 WidgetDetailHeader(model: model, now: now, isPinned: state.isPinned, onTogglePin: onTogglePin, service: target)
             } else {
                 HStack {
-                    Label(service.title, systemImage: "terminal.fill")
+                    Label(service.title, systemImage: service == .tripo ? "cube.fill" : "terminal.fill")
                         .font(.headline).accessibilityAddTraits(.isHeader)
                     Spacer()
                     Button(action: onTogglePin) {
@@ -49,6 +56,8 @@ struct AggregateCapsuleDetailView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         switch service {
                         case .codex: codexDetails
+                        case .tripo:
+                            TripoControls(connection:model.tripo,chinese:model.language == .zhCN)
                         case .claudeCode:
                             if model.isAggregateFixture {
                                 Text(model.language == .zhCN ? "样例数据" : "Sample data")
@@ -103,6 +112,10 @@ struct AggregateCapsuleDetailView: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(QuotaWindowDisplay.title(for: window, localization: model.localization)).font(.callout).foregroundStyle(.secondary)
                         Spacer()
+                        if let used = CapsuleUsage.used(ratio) {
+                            Text((model.language == .zhCN ? "已用 " : "Used ") + String(used) + "%")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                         Text(QuotaFormatters.percentageText(for: ratio)).font(.system(size: 27, weight: .semibold, design: .rounded)).monospacedDigit()
                     }
                     GeometryReader { proxy in
@@ -113,6 +126,23 @@ struct AggregateCapsuleDetailView: View {
                     if let reset = window.resetAt {
                         Text((model.language == .zhCN ? "重置：" : "Resets: ") + reset.formatted(date: .abbreviated, time: .shortened))
                             .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if let window = snapshot.windows.first(where: QuotaWindowPresentation.shouldShow),
+               NotchStatusView.ratio(for: window, snapshot: snapshot, now: now) != nil {
+                let values = QuotaMiniTrend.values(samples: model.quotaHistorySamples, providerID: snapshot.providerId,
+                                                   windowID: window.id, now: now)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(String(format: model.localization.text("orbital.recentConsumption"),
+                                QuotaWindowDisplay.title(for: window, localization: model.localization)))
+                        .font(.caption)
+                    Text(model.localization.text("orbital.trendCaption")).font(.caption2).foregroundStyle(.secondary)
+                    if values.contains(where: { $0 != nil }) {
+                        QuotaMiniTrendChart(values: values).frame(height: 26)
+                            .accessibilityLabel(model.localization.text("orbital.trendHelp"))
+                    } else {
+                        Text(model.localization.text("orbital.collecting")).font(.caption2).foregroundStyle(.secondary)
                     }
                 }
             }

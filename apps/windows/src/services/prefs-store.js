@@ -45,12 +45,14 @@ function normalizePrefs(input) {
     lowPercent: Number.isFinite(prefs.lowPercent) && prefs.lowPercent>=0 && prefs.lowPercent<=100 ? prefs.lowPercent : null,
     codexPeriod: prefs.codexPeriod==="7d"?"7d":"5h",
     language: prefs.language === "en" ? "en" : "zh-CN",
+    taskbarVisible: prefs.taskbarVisible===true,
     widgetVisible: Boolean(prefs.widgetVisible),
     widgetAlwaysOnTop: Boolean(prefs.widgetAlwaysOnTop),
     widgetDisplayMode: prefs.widgetDisplayMode === "detailed" ? "detailed" : "capsule",
     hiddenServices: Object.keys(require("../capsule-model").names).filter(id => Array.isArray(prefs.hiddenServices) && prefs.hiddenServices.includes(id)),
     position: Number.isSafeInteger(prefs.position?.x) && Number.isSafeInteger(prefs.position?.y)
       ? {x:prefs.position.x,y:prefs.position.y} : null,
+    tripoEnabled:prefs.tripoEnabled===true,
     museEnabled: prefs.museEnabled === true,
     claudeEnabled: prefs.claudeEnabled === true
   };

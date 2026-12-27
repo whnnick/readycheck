@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld("readyCheck", {
   capsule: action => ipcRenderer.send("readycheck:capsule",action),
   onLayout: callback => ipcRenderer.on("readycheck:layout",(_event,layout)=>callback(layout)),
   service: (id,action,value) => ipcRenderer.invoke("readycheck:service",id,action,value),
+  autoReset: on=>ipcRenderer.invoke("readycheck:auto-reset",on),
   getState: () => ipcRenderer.invoke("readycheck:get-state"),
   refresh: () => ipcRenderer.invoke("readycheck:refresh"),
   beginOAuth: () => ipcRenderer.invoke("readycheck:begin-oauth"),

@@ -10,15 +10,22 @@ const museScript = fs.readFileSync(path.join(__dirname,"../MuseSubscription.js")
 
 class Connections {
   constructor(directory, prefs, change) {
+    this.log = new (require("./balance-log").BalanceLog)(directory);
     this.file = path.join(directory,"deepseek.bin");
-    this.enabled = {muse:prefs.museEnabled, claude:prefs.claudeEnabled, deepseek:fs.existsSync(this.file)};
+    this.enabled = {tripo:prefs.tripoEnabled,muse:prefs.museEnabled, claude:prefs.claudeEnabled, deepseek:fs.existsSync(this.file)};
     this.change = change;
     this.data = {};
+    this.studio=new (require("./studio").Studio)(value=>{
+      if(!this.enabled.tripo)return;
+      this.data.tripo=value||{error:"login"};
+      this.change();
+    });
     this.pending = {};
   }
 
   refresh() {
     for (const id of Object.keys(this.enabled)) {
+      if(id==="tripo"){if(this.enabled.tripo)this.studio.refresh();continue;}
       if (this.enabled[id]) this.read(id);
     }
   }
@@ -37,7 +44,14 @@ class Connections {
         if (!response.ok) throw Error([401,403].includes(response.status) ? "login" : "network");
         result = model.deepSeek(await response.json());
         if (this.pending[id] !== request) return;
-        if (key) fs.writeFileSync(this.file,safeStorage.encryptString(key),{mode:0o600});
+        if (key) {
+          const encrypted=safeStorage.encryptString(key);
+          this.log.clear();
+          fs.writeFileSync(this.file,encrypted,{mode:0o600});
+        }
+        const readings=this.log.record(result);
+        const {trend}=require("./balance-log");
+        result.trends=result.balances.map(b=>({unit:b.unit,ranges:[1,7,30].map(days=>trend(readings,b.unit,days,result.at))}));
       } else if (id === "muse") {
         const web = this.museWindow?.webContents;
         if (!web || web.isLoadingMainFrame() || new URL(web.getURL()).origin !== "https://muse.ai") throw Error("login");
@@ -191,7 +205,8 @@ class Connections {
       delete this.pending[id];
       this.enabled[id] = false;
       delete this.data[id];
-      if (id==="deepseek") fs.rmSync(this.file,{force:true});
+      if(id==="tripo") await this.studio.stop(true);
+      if (id==="deepseek") {fs.rmSync(this.file,{force:true});this.log.clear();}
       if (id==="claude") {this.stopSession();this.account=null;this.login?.kill();}
       if (id==="muse") {
         this.closeMuse();
@@ -199,6 +214,9 @@ class Connections {
         await session.fromPartition(partition).clearStorageData();
       }
       this.change(id,id==="deepseek");
+    } else if(id==="tripo") {
+      this.enabled.tripo=true;
+      this.studio.open(true);
     } else if (id==="deepseek") {
       if (typeof value==="string" && /^\S{1,512}$/.test(value)) await this.read(id,value);
     } else if (id==="muse") {

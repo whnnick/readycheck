@@ -4,14 +4,51 @@ const path = require("node:path");
 const fs = require("node:fs");
 const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(),"readycheck-connections-"));
 const net = {};
+const {EventEmitter} = require("node:events");
+let cleared;
+const session={fromPartition:id=>({clearStorageData:async()=>{cleared=id;}})};
+class BrowserWindow extends EventEmitter {
+  constructor({webPreferences}){
+    super();
+    assert.equal(webPreferences.sandbox,true);
+    assert.equal(webPreferences.partition,"persist:readycheck-tripo-studio");
+    this.webContents=Object.assign(new EventEmitter(),{
+      session:{setPermissionRequestHandler(){}},setWindowOpenHandler(){},
+      getURL:()=>"https://studio.tripo3d.ai/",
+      loadURL:async url=>this.webContents.emit("did-start-navigation",{},url+"/",false,true),
+      executeJavaScriptInIsolatedWorld:async()=>({value:0})
+    });
+  }
+  isVisible(){return this.visible;}
+  show(){this.visible=true;}
+  hide(){this.visible=false;}
+  destroy(){this.hide();}
+}
 const electron = require.resolve("electron");
-require.cache[electron] = {loaded:true,exports:{net,safeStorage:{
+require.cache[electron] = {loaded:true,exports:{net,BrowserWindow,session,safeStorage:{
   encryptString:text=>Buffer.from(text,"utf8"),decryptString:data=>data.toString()
 }}};
 const {Connections} = require("../src/services/connections");
-delete require.cache[electron];
 const service = new Connections(dir,{},()=>{});
+delete require.cache[electron];
 async function check() {
+  await service.act("tripo","connect");
+  const web=service.studio.window.webContents;
+  web.emit("did-finish-load");
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(service.data.tripo.balances[0].value,"0");
+  service.refresh();
+  assert.equal(service.data.tripo.connected,true);
+  web.emit("did-start-navigation",{},"https://example.org/",false,true);
+  assert.equal(service.data.tripo.connected,undefined);
+  let finish;
+  web.executeJavaScriptInIsolatedWorld=()=>new Promise(resolve=>{finish=resolve;});
+  web.emit("did-finish-load");
+  await service.act("tripo","disconnect");
+  finish({value:12});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(service.data.tripo,undefined);
+  assert.equal(cleared,"persist:readycheck-tripo-studio");
   net.fetch=async (url,options)=>{
     assert.equal(url,"https://api.deepseek.com/user/balance");
     assert.equal(options.redirect,"error");

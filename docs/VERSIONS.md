@@ -2,12 +2,12 @@
 
 | Channel / 通道 | Current version / 当前版本 | Evidence / 入口 |
 | --- | --- | --- |
-| Windows checks / Windows 检查 | 0.8.1-dev.1 | [Checks](versions/0.8.1/QA.md) / [检查](versions/0.8.1/QA.zh-CN.md) |
-| Tripo Studio plan / 创作积分计划 | 0.8.2 | [Plan](versions/0.8.2/PLAN.md) / [计划](versions/0.8.2/PLAN.zh-CN.md) |
-| Installed build / 本机安装版 | **0.8.0** | [Mac checks](versions/0.8.0/QA.md) / [本机验收](versions/0.8.0/QA.zh-CN.md) |
-| Public source / 公开源码 | **0.8.0** | [Source tag / 源码](https://github.com/whnnick/readycheck/tree/v0.8.0) · [English notes](versions/0.8.0/RELEASE_NOTES.md) / [中文说明](versions/0.8.0/RELEASE_NOTES.zh-CN.md) |
-| Latest Windows preview / 最新 Windows 预览版 | 0.8.1-dev.1 | [Windows x64 ZIP](https://github.com/whnnick/readycheck/releases/download/v0.8.1-dev.1/ReadyCheck-0.8.1-dev.1-windows-x64-portable.zip) |
-| Stable release channel / 稳定发布通道 | **0.8.0** | [GitHub Release](https://github.com/whnnick/readycheck/releases/tag/v0.8.0) · [English notes](versions/0.8.0/RELEASE_NOTES.md) / [中文说明](versions/0.8.0/RELEASE_NOTES.zh-CN.md) |
+| Windows development / Windows 开发版 | 0.8.1-dev.1 | [Checks](versions/0.8.1/QA.md) / [检查](versions/0.8.1/QA.zh-CN.md) |
+| macOS + Windows | 0.8.2 | [Plan](versions/0.8.2/PLAN.md) / [计划](versions/0.8.2/PLAN.zh-CN.md) · [Checks](versions/0.8.2/QA.md) / [检查](versions/0.8.2/QA.zh-CN.md) |
+| Mac package / Mac 安装包 | **0.8.2** | [Mac checks](versions/0.8.2/QA.md) / [本机验收](versions/0.8.2/QA.zh-CN.md) |
+| Public source / 公开源码 | **0.8.2** | [Source tag / 源码](https://github.com/whnnick/readycheck/tree/v0.8.2) · [English notes](versions/0.8.2/RELEASE_NOTES.md) / [中文说明](versions/0.8.2/RELEASE_NOTES.zh-CN.md) |
+| Earlier preview / 早期预览 | **0.7.2-dev.12** | [GitHub Release](https://github.com/whnnick/readycheck/releases/tag/v0.7.2-dev.12) · [English notes](versions/0.7.2/RELEASE_NOTES.md) / [中文说明](versions/0.7.2/RELEASE_NOTES.zh-CN.md) |
+| Stable release channel / 稳定发布通道 | **0.8.2** | [GitHub Release](https://github.com/whnnick/readycheck/releases/tag/v0.8.2) · [English notes](versions/0.8.2/RELEASE_NOTES.md) / [中文说明](versions/0.8.2/RELEASE_NOTES.zh-CN.md) |
 
 The 0.7.0 source/tag, installed Mac validation and Windows-runner results are linked in QA. / 0.7.0 源码标签、Mac 安装验收及 Windows 运行器结果见 QA。
 

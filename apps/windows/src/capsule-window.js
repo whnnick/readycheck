@@ -13,7 +13,7 @@ class CapsuleWindow {
     this.active = state.prefs.widgetDisplayMode === "capsule";
     if (!this.active) { this.expanded=false;return; }
     this.count = rows(state).length;
-    if (!state.prefs.widgetVisible || !this.count) {
+    if (state.snoozed || !state.prefs.widgetVisible || !this.count) {
       this.expanded=false;
       this.win.hide();
       return;
@@ -30,7 +30,7 @@ class CapsuleWindow {
     const {x,y} = this.point;
     const left = x-area.x > (area.width-48)/2;
     const extra = this.expanded ? Math.min(328, left ? x-area.x : area.x+area.width-x-48) : 0;
-    const full = extra ? Math.min(area.height,Math.max(h,280)) : h;
+    const full = extra ? Math.min(area.height,Math.max(h,360)) : h;
     const top = Math.min(y,area.y+area.height-full);
     this.win.setBounds({x:left ? x-extra : x,y:top,width:48+extra,height:full});
     this.win.webContents.send("readycheck:layout",{left,offset:y-top});

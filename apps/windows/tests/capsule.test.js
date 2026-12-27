@@ -65,3 +65,15 @@ async function verify() {
   console.log("Account isolation, alert cycles and window selection passed");
 }
 verify().finally(()=>fs.rmSync(dir,{recursive:true,force:true}));
+
+{
+  const {hourlyUsage}=require("../src/capsule-model");
+  const now=Date.now();
+  const sample=(minutes,remainingRatio,resetAt="A")=>({recordedAt:now-minutes*60000,values:[{windowID:"5h",remainingRatio,resetAt}]});
+  const bins=hourlyUsage([sample(62,1),sample(30,.95),sample(8,.9),sample(7,.89,"B"),
+    sample(4,.86,"B"),sample(1,.84,"B"),sample(-1,0,"B")],"5h",now);
+  assert.equal(bins.length,12);
+  assert(bins.slice(0,11).every(value=>value===null));
+  assert(Math.abs(bins[11]-.05)<.00001);
+  assert(hourlyUsage([sample(2,.9),{recordedAt:now-60000,values:[]},sample(0,.8)],"5h",now).every(n=>n===null));
+}

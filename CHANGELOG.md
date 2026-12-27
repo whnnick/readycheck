@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.2 - 2026-12-28
+
+- Windows gains a desktop capsule and optional taskbar strip. Both platforms show hourly Codex consumption and support Tripo Studio web credits. [Release notes](docs/versions/0.8.2/RELEASE_NOTES.md)
+
+## 0.8.2-dev.2 - 2026-12-28
+
+- The Windows taskbar strip shares Quick Display with the desktop capsule. Windows adds app and tray icons. Both clients support background launch at login and show Codex usage and hourly consumption in the popover.
+
+## 0.8.2-dev.1 - 2026-12-27
+
+- Windows adds opt-in reset automation, per-currency DeepSeek trends, bilingual controls and capsule snooze. Both platforms add Tripo Studio web credits. [Functional checks](docs/versions/0.8.2/QA.md)
+
 ## 0.8.1-dev.1 - 2026-12-27
 
 - The Windows development build adds a vertical capsule, four service connections, Quick Display, low alerts and account-scoped history. [Functional checks](docs/versions/0.8.1/QA.md)

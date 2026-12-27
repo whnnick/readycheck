@@ -1,5 +1,10 @@
 "use strict";
 
+function quotaLabel(key){
+  const en={"quota.fiveHour":"5 hours","quota.sevenDay":"7 days","quota.window.codex.5h":"5 hours",
+    "quota.window.codex.7d":"7 days","quota.window.codex.primary":"Primary quota","quota.window.codex.secondary":"Weekly quota"};
+  return (english?en[key]:labels[key]) || escapeHTML(key);
+}
 const labels = {
   "quota.fiveHour": "5 小时配额",
   "quota.sevenDay": "7 天配额",
@@ -65,20 +70,22 @@ const MAX_USAGE_ATTRIBUTABLE_GAP_MS = 10 * 60 * 1000;
 
 function render(state) {
   currentState = state;
+  translateShell(state.prefs.language==="en");
   renderServices(state);
+  if(!isWidget)renderExtras(state);
   document.body.dataset.connected = state.connected ? "true" : "false";
-  document.body.dataset.widgetMode = state.prefs.widgetDisplayMode;
+  document.body.dataset.widgetMode = bottomStrip ? "capsule" : state.prefs.widgetDisplayMode;
 
   if (elements.connectionStatus) {
-    elements.connectionStatus.textContent = state.connected ? "Codex 已连接" : "Codex 未连接";
+    elements.connectionStatus.textContent = state.connected ? local("Codex 已连接","Codex connected") : local("Codex 未连接","Codex disconnected");
   }
   if (elements.accountText) {
-    elements.accountText.textContent = state.accountEmail || "未连接";
+    elements.accountText.textContent = state.accountEmail || local("未连接","Disconnected");
   }
   if (elements.connectButton) {
     elements.connectButton.hidden = state.connected;
     elements.connectButton.disabled = state.status === "authorizing";
-    elements.connectButton.textContent = state.status === "authorizing" ? "授权中…" : "连接";
+    elements.connectButton.textContent = state.status === "authorizing" ? local("授权中…","Signing in…") : local("连接","Connect");
   }
   if (elements.disconnectButton) {
     elements.disconnectButton.hidden = !state.connected;
@@ -88,7 +95,7 @@ function render(state) {
   }
   if (elements.refreshButton) {
     elements.refreshButton.disabled = state.isRefreshing;
-    elements.refreshButton.textContent = state.isRefreshing ? "正在刷新…" : "刷新";
+    elements.refreshButton.textContent = state.isRefreshing ? local("正在刷新…","Refreshing…") : local("刷新","Refresh");
   }
   if (elements.widgetRefreshButton) {
     elements.widgetRefreshButton.disabled = state.isRefreshing;
@@ -100,7 +107,7 @@ function render(state) {
     elements.widgetLastRefresh.textContent = formatRefreshTime(state.lastRefreshAt);
   }
   if (elements.widgetVisible) {
-    elements.widgetVisible.checked = state.prefs.widgetVisible;
+    elements.widgetVisible.checked = state.prefs.widgetVisible && !state.snoozed;
   }
   if (elements.widgetAlwaysOnTop) {
     elements.widgetAlwaysOnTop.checked = state.prefs.widgetAlwaysOnTop;
@@ -209,6 +216,19 @@ function renderQuota(state) {
   const mode = state.prefs.widgetDisplayMode;
   const details = state.quota;
   const rows = [];
+  if(isWidget && mode==="detailed"){
+    const services=capsuleModel.rows(state);
+    for(const row of services.filter(r=>r.id!=="codex")){
+      const summary=row.items.map(i=>escapeHTML(i.value+" "+(i.unit==="pts"?local("积分","pts"):i.unit))+
+        (i.resetAt?" · "+formatDate(i.resetAt):"")).join("<br>");
+      rows.push(`<div class="connection"><label>${mark(row)}${row.name}</label><span>${summary||"—"}</span></div>`);
+    }
+    if(!services.some(r=>r.id==="codex")){
+      elements.quotaContent.innerHTML=rows.join("")||local("请在主窗口选择已连接的服务","Select connected services in the main window");
+      return;
+    }
+    rows.push("<h3>Codex</h3>");
+  }
   const visibleWindows = details.windows;
   const firstLimitStateWindowID = visibleWindows.find((window) => limitStateText(window.limitStateCode))?.id || null;
 
@@ -216,9 +236,9 @@ function renderQuota(state) {
     const creditsRow = codexCreditsText(details);
     rows.push(`
       <div class="details-grid">
-        <span>${isWidget ? "套餐" : "套餐"}</span><strong>${escapeHTML(details.plan || "未提供")}</strong>
-        <span>${new Date(details.subscriptionRenewalAt) <= new Date() && details.subscriptionRenewalAt ? "上次记录有效至" : "订阅有效至"}</span><strong>${formatDate(details.subscriptionRenewalAt) || "未提供"}</strong>
-        ${creditsRow ? `<span>Credits 余额</span><strong>${creditsRow}</strong>` : ""}
+        <span>${isWidget ? local("套餐","Plan") : local("套餐","Plan")}</span><strong>${escapeHTML(details.plan || local("未提供","Unavailable"))}</strong>
+        <span>${new Date(details.subscriptionRenewalAt) <= new Date() && details.subscriptionRenewalAt ? local("上次记录有效至","Last recorded through") : local("订阅有效至","Active through")}</span><strong>${formatDate(details.subscriptionRenewalAt) || local("未提供","Unavailable")}</strong>
+        ${creditsRow ? `<span>${local("Credits 余额","Credit balance")}</span><strong>${creditsRow}</strong>` : ""}
         ${manualResetExpirationRows(details)}
       </div>
     `);
@@ -242,7 +262,7 @@ function renderQuota(state) {
           <div class="progress-fill ${urgencyClass(ratio)}" style="width:${progress}%"></div>
         </div>
         <div class="quota-row-footer">
-          <p>${formatDate(window.resetAt) || "等待连接后刷新"}</p>
+          <p>${formatDate(window.resetAt) || local("等待连接后刷新","No reset time")}</p>
           ${warning ? `<p class="quota-warning ${warningClass}">${warning}</p>` : ""}
         </div>
       </article>
@@ -250,7 +270,7 @@ function renderQuota(state) {
   }
 
   if (visibleWindows.length === 0) {
-    rows.push('<p class="muted">当前额度窗口暂不可用。</p>');
+    rows.push(`<p class="muted">${local("当前额度窗口暂不可用。","Quota windows unavailable.")}</p>`);
   }
 
   elements.quotaContent.innerHTML = rows.join("");
@@ -258,7 +278,7 @@ function renderQuota(state) {
 
 function codexCreditsText(details) {
   if (details.creditsUnlimited === true) {
-    return "无限";
+    return local("无限","Unlimited");
   }
   if (details.creditBalance === null || details.creditBalance === undefined || details.creditBalance === "") {
     return null;
@@ -278,18 +298,18 @@ function manualResetExpirationRows(details) {
   const resetCount = Number.isInteger(details.manualResetCount)
     ? details.manualResetCount
     : (expirations.length > 0 ? expirations.length : null);
-  const label = isWidget ? "重置过期" : "主动重置过期时间（GMT+8）";
+  const label = isWidget ? local("重置过期","Reset expiry") : local("主动重置过期时间（GMT+8）","Reset expiry (UTC+8)");
 
   if (resetCount === null) {
-    return `<span>${label}</span><strong>暂时无法读取</strong>`;
+    return `<span>${label}</span><strong>${local("暂时无法读取","Unavailable")}</strong>`;
   }
   if (resetCount === 0) {
-    return `<span>${label}</span><strong>暂无可用主动重置</strong>`;
+    return `<span>${label}</span><strong>${local("暂无可用主动重置","No reset credits available")}</strong>`;
   }
 
   return Array.from({ length: resetCount }, (_, index) => `
     <span>${index === 0 ? label : ""}</span>
-    <strong>第 ${index + 1} 次 · ${expirations[index] ? formatDate(expirations[index]) : "过期时间暂不可用"}</strong>
+    <strong>${english ? "#"+(index+1) : `第 ${index + 1} 次`} · ${expirations[index] ? formatDate(expirations[index]) : local("过期时间暂不可用","Expiry unavailable")}</strong>
   `).join("");
 }
 
@@ -330,8 +350,8 @@ function renderUsageDashboard(state) {
   if (series.length === 0) {
     elements.usageDashboard.innerHTML = `
       <div class="usage-empty">
-        <strong>正在收集本地记录</strong>
-        <p>完成两次成功刷新后，这里会展示检测到的额度消耗。</p>
+        <strong>${local("正在收集本地记录","Collecting local readings")}</strong>
+        <p>${local("完成两次成功刷新后，这里会展示检测到的额度消耗。","Consumption appears after two successful readings.")}</p>
       </div>
     `;
     return;
@@ -341,8 +361,8 @@ function renderUsageDashboard(state) {
   if (availableSeries.length === 0) {
     elements.usageDashboard.innerHTML = `
       <div class="usage-empty">
-        <strong>正在收集额度记录</strong>
-        <p>完成两次成功刷新后，这里会展示检测到的额度消耗。</p>
+        <strong>${local("正在收集额度记录","Collecting quota readings")}</strong>
+        <p>${local("完成两次成功刷新后，这里会展示检测到的额度消耗。","Consumption appears after two successful readings.")}</p>
       </div>
     `;
     return;
@@ -368,16 +388,16 @@ function renderUsageDashboard(state) {
   elements.usageDashboard.innerHTML = `
     <div class="usage-metrics">
       ${metricCards}
-      <div class="usage-metric data-status"><span>数据状态</span><strong>最近记录 ${formatHistoryTime(latest.timestamp)}</strong><small>成功刷新后按 1 分钟采样</small></div>
+      <div class="usage-metric data-status"><span>${local("数据状态","Data status")}</span><strong>${local("最近记录","Latest reading")} ${formatHistoryTime(latest.timestamp)}</strong><small>${local("成功刷新后按 1 分钟采样","One sample per minute")}</small></div>
     </div>
     ${selectedPoints.length < 2 ? `
       <div class="usage-empty">
-        <strong>正在积累使用记录</strong>
-        <p>完成两次成功刷新后，这里会展示检测到的额度消耗。</p>
+        <strong>${local("正在积累使用记录","Collecting usage data")}</strong>
+        <p>${local("完成两次成功刷新后，这里会展示检测到的额度消耗。","Consumption appears after two successful readings.")}</p>
       </div>
     ` : `
       <div class="usage-chart-wrap">
-        <div class="usage-chart-heading"><strong>${usageWindowLabel(selected)} · 每时段消耗</strong><span>非零柱显示百分比</span></div>
+        <div class="usage-chart-heading"><strong>${usageWindowLabel(selected)} · ${local("每时段消耗","Consumption per period")}</strong><span>${local("非零柱显示百分比","Nonzero bars show percentages")}</span></div>
         ${usageChart(bars, chartStart, chartEnd, {
           shouldAnimateChart,
           shouldFadeChart,
@@ -385,8 +405,8 @@ function renderUsageDashboard(state) {
           previousMaximum: previousChart.maximum,
           maximum: chartMaximum
         })}
-        ${bars.every((bar) => bar.consumedPercent === 0) ? '<p class="usage-zero">该时间范围内未检测到额度下降。</p>' : ""}
-        <p class="usage-explanation">${latest.ratio <= 0 ? "当前剩余 0% 不代表使用量为 0；零柱表示该时段未检测到新的额度下降。" : "统计本地成功刷新之间的额度下降，不代表 Token 数量；额度重置、恢复和长时间无数据不会计入消耗。"}</p>
+        ${bars.every((bar) => bar.consumedPercent === 0) ? `<p class="usage-zero">${local("该时间范围内未检测到额度下降。","No decrease observed in this period.")}</p>` : ""}
+        <p class="usage-explanation">${latest.ratio <= 0 ? local("当前剩余 0% 不代表使用量为 0；零柱表示该时段未检测到新的额度下降。","Zero remaining does not imply zero usage. Empty bars indicate no new decrease.") : local("统计本地成功刷新之间的额度下降，不代表 Token 数量；额度重置、恢复和长时间无数据不会计入消耗。","Observed quota decreases exclude resets, recoveries and long gaps.")}</p>
       </div>
     `}
   `;
@@ -404,9 +424,11 @@ function renderUsageDashboard(state) {
 }
 
 function configureUsageMode(mode) {
-  if (usageDataMode === mode) {
+  if (usageDataMode === mode && elements.usageTitle.dataset.language === document.documentElement.lang) {
     return;
   }
+  const changedMode = usageDataMode!==mode;
+  elements.usageTitle.dataset.language=document.documentElement.lang;
   usageDataMode = mode;
   usageChartHasAnimated = false;
   usageChartContextKey = null;
@@ -414,14 +436,14 @@ function configureUsageMode(mode) {
 
   const official = mode === "official";
   const ranges = official
-    ? [[7, "7 天"], [30, "30 天"], [90, "90 天"]]
-    : [[1, "24 小时"], [7, "7 天"], [30, "30 天"]];
-  usageRangeDays = official ? 30 : 1;
-  elements.usageTitle.textContent = official ? "近期 Token 使用" : "近期额度消耗";
+    ? [[7, local("7 天","7 days")], [30, local("30 天","30 days")], [90, local("90 天","90 days")]]
+    : [[1, local("24 小时","24 hours")], [7, local("7 天","7 days")], [30, local("30 天","30 days")]];
+  if(changedMode) usageRangeDays = official ? 30 : 1;
+  elements.usageTitle.textContent = official ? local("近期 Token 使用","Recent token usage") : local("近期额度消耗","Recent consumption");
   elements.usageDescription.textContent = official
-    ? "按天展示当前 Codex 账户的实际 Token 使用量。"
-    : "柱形表示每个时段检测到的额度下降，单位为百分点。";
-  elements.usageSourceBadge.textContent = official ? "Codex 官方数据" : "本地记录";
+    ? local("按天展示当前 Codex 账户的实际 Token 使用量。","Daily token usage reported for the current Codex account.")
+    : local("柱形表示每个时段检测到的额度下降，单位为百分点。","Bars show observed quota decreases in percentage points.");
+  elements.usageSourceBadge.textContent = official ? local("Codex 官方数据","Official Codex data") : local("本地记录","Local history");
   elements.usageSourceBadge.classList.toggle("official", official);
   [...elements.usageRangeButtons].forEach((button, index) => {
     button.dataset.usageRange = String(ranges[index][0]);
@@ -451,20 +473,20 @@ function renderOfficialTokenUsage(tokenUsage) {
 
   elements.usageDashboard.innerHTML = `
     <div class="usage-metrics official-token-metrics">
-      ${tokenMetric("累计 Token", compactNumber(summary.lifetimeTokens))}
-      ${tokenMetric("单日峰值", compactNumber(summary.peakDailyTokens))}
-      ${tokenMetric("当前连续使用", `${Number(summary.currentStreakDays) || 0} 天`)}
+      ${tokenMetric(local("累计 Token","Total tokens"), compactNumber(summary.lifetimeTokens))}
+      ${tokenMetric(local("单日峰值","Daily peak"), compactNumber(summary.peakDailyTokens))}
+      ${tokenMetric(local("当前连续使用","Current streak"), `${Number(summary.currentStreakDays) || 0} ${local("天","days")}`)}
     </div>
     ${buckets.length === 0 ? `
       <div class="usage-empty">
-        <strong>暂无 Token 使用记录</strong>
-        <p>Codex 返回每日使用数据后会显示在这里。</p>
+        <strong>${local("暂无 Token 使用记录","No token history")}</strong>
+        <p>${local("Codex 返回每日使用数据后会显示在这里。","Waiting for daily Codex usage.")}</p>
       </div>
     ` : `
       <div class="usage-chart-wrap">
-        <div class="usage-chart-heading"><strong>每日 Token 使用</strong><span>${usageRangeDays} 天</span></div>
+        <div class="usage-chart-heading"><strong>${local("每日 Token 使用","Daily token usage")}</strong><span>${usageRangeDays} ${local("天","days")}</span></div>
         ${officialTokenChart(buckets, { shouldAnimateChart, shouldFadeChart })}
-        <p class="usage-explanation">数据由本机 Codex app-server 提供，不通过模型调用探测，不消耗模型额度。</p>
+        <p class="usage-explanation">${local("数据由本机 Codex app-server 提供，不通过模型调用探测，不消耗模型额度。","Reported by the local Codex app-server without model requests.")}</p>
       </div>
     `}
   `;
@@ -504,7 +526,7 @@ function officialTokenChart(buckets, animation) {
     return `<text class="chart-label" x="${x.toFixed(1)}" y="${height - 7}" text-anchor="${index === 0 ? "start" : index === 2 ? "end" : "middle"}">${formatTokenDate(bucket.timestamp)}</text>`;
   }).join("");
   const chartClass = animation.shouldFadeChart ? "usage-chart switching" : "usage-chart";
-  return `<svg class="${chartClass}" viewBox="0 0 ${width} ${height}" role="img" aria-label="近期 Token 使用柱状图">${yLabels}${columns}${xLabels}</svg>`;
+  return `<svg class="${chartClass}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${local("近期 Token 使用柱状图","Token usage chart")}">${yLabels}${columns}${xLabels}</svg>`;
 }
 
 function niceTokenMaximum(values) {
@@ -574,9 +596,9 @@ function usageMetric(label, series, cutoff) {
   const selected = series && series.windowID === usageWindowID ? " selected" : "";
   const unavailable = series ? "" : " unavailable";
   return `<button class="usage-metric selectable${selected}${unavailable}" data-usage-window="${series ? series.windowID : ""}" ${series ? "" : "disabled"}>
-    <span>${label}${selected ? " · 当前查看" : ""}</span>
-    <strong>${consumed === null ? "记录中" : `${consumed} 个百分点消耗`}</strong>
-    <small>当前剩余 <b class="${remaining !== null && remaining < 25 ? "critical-text" : ""}">${remaining === null ? "--" : `${remaining}%`}</b></small>
+    <span>${label}${selected ? local(" · 当前查看"," · Selected") : ""}</span>
+    <strong>${consumed === null ? local("记录中","Collecting data") : `${consumed}${local(" 个百分点消耗"," pp consumed")}`}</strong>
+    <small>${local("当前剩余 ","Remaining ")}<b class="${remaining !== null && remaining < 25 ? "critical-text" : ""}">${remaining === null ? "--" : `${remaining}%`}</b></small>
   </button>`;
 }
 
@@ -646,7 +668,7 @@ function usageChart(bars, start, end, animation) {
     const valueLabel = value > 0
       ? `<text class="chart-value" x="${(x + barWidth / 2).toFixed(1)}" y="${Math.max(8, y - 4).toFixed(1)}" text-anchor="middle">${Math.round(value)}%</text>`
       : "";
-    return `<rect class="chart-bar${animationClass}"${animationStyle} x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth}" height="${barHeight.toFixed(1)}" rx="3"><title>${formatHistoryTime(bar.start)} - ${formatHistoryTime(bar.end)}：消耗 ${value.toFixed(1)} 个百分点</title></rect>${valueLabel}`;
+    return `<rect class="chart-bar${animationClass}"${animationStyle} x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth}" height="${barHeight.toFixed(1)}" rx="3"><title>${formatHistoryTime(bar.start)} - ${formatHistoryTime(bar.end)}${local("：消耗 ",": ")}${value.toFixed(1)}${local(" 个百分点"," pp")}</title></rect>${valueLabel}`;
   }).join("");
   const yLabels = [maximum, maximum / 2, 0].map((value, index) => {
     const y = padding.top + index * (plotHeight / 2);
@@ -657,7 +679,7 @@ function usageChart(bars, start, end, animation) {
     return `<text class="chart-label" x="${x.toFixed(1)}" y="${height - 7}" text-anchor="middle">${formatUsageAxisTime(timestamp)}</text>`;
   }).join("");
   const chartClass = animation.shouldFadeChart ? "usage-chart switching" : "usage-chart";
-  return `<svg class="${chartClass}" viewBox="0 0 ${width} ${height}" role="img" aria-label="近期额度消耗柱状图">
+  return `<svg class="${chartClass}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${local("近期额度消耗柱状图","Consumption chart")}">
     ${yLabels}${columns}${xLabels}
   </svg>`;
 }
@@ -671,11 +693,11 @@ function usageChartMaximum(values) {
 function usageWindowLabel(series) {
   if (series.displayLabel) {
     const label = series.labelKey === "quota.window.codex.secondary"
-      ? `${series.displayLabel} · 次级`
+      ? `${series.displayLabel}${local(" · 次级"," · Secondary")}`
       : series.displayLabel;
     return escapeHTML(label);
   }
-  return labels[series.labelKey] || series.labelKey;
+  return quotaLabel(series.labelKey);
 }
 
 function formatUsageAxisTime(timestamp) {
@@ -691,9 +713,9 @@ function formatHistoryTime(value) {
 
 function formatRefreshTime(value) {
   if (!value) {
-    return "尚未刷新";
+    return local("尚未刷新","Not refreshed");
   }
-  return `上次刷新 ${new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+  return `${local("上次刷新 ","Updated ")}${new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
 }
 
 function formatDate(value) {
@@ -730,17 +752,17 @@ function quotaWarning(ratio) {
     return "";
   }
   if (urgency === "exhausted") {
-    return "额度用尽，等待重置";
+    return local("额度用尽，等待重置","Quota exhausted, awaiting reset");
   }
-  return urgency === "critical" ? "额度很低" : "额度偏低";
+  return urgency === "critical" ? local("额度很低","Very low") : local("额度偏低","Low");
 }
 
 function displayWindowLabel(window) {
   const base = typeof window.displayLabel === "string" ? window.displayLabel.trim() : "";
   if (base) {
-    return escapeHTML(window.labelKey === "quota.window.codex.secondary" ? `${base} · 次级` : base);
+    return escapeHTML(window.labelKey === "quota.window.codex.secondary" ? `${base}${local(" · 次级"," · Secondary")}` : base);
   }
-  return labels[window.labelKey] || window.labelKey;
+  return quotaLabel(window.labelKey);
 }
 
 function escapeHTML(value) {
@@ -754,26 +776,26 @@ function escapeHTML(value) {
 
 function limitStateText(code) {
   const messages = {
-    rate_limit_reached: "额度用尽，等待重置",
-    workspace_owner_credits_depleted: "工作区 Credits 已用尽",
-    workspace_member_credits_depleted: "可用 Credits 已用尽",
-    workspace_owner_usage_limit_reached: "工作区已达到使用上限",
-    workspace_member_usage_limit_reached: "成员已达到使用上限"
+    rate_limit_reached: local("额度用尽，等待重置","Quota exhausted, awaiting reset"),
+    workspace_owner_credits_depleted: local("工作区 Credits 已用尽","Workspace credits exhausted"),
+    workspace_member_credits_depleted: local("可用 Credits 已用尽","Credits exhausted"),
+    workspace_owner_usage_limit_reached: local("工作区已达到使用上限","Workspace limit reached"),
+    workspace_member_usage_limit_reached: local("成员已达到使用上限","Member limit reached")
   };
-  return code ? (messages[code] || "已达到使用上限") : "";
+  return code ? (messages[code] || local("已达到使用上限","Limit reached")) : "";
 }
 
 function oauthStatusText(state) {
   if (state.status === "authorizing") {
-    return "已打开浏览器授权页。若页面提示 Country, region, or territory not supported，说明当前网络或账号地区不被 OpenAI OAuth 接受，ReadyCheck 无法绕过，请更换受支持的网络环境后重试。";
+    return local("已打开浏览器授权页。若页面提示 Country, region, or territory not supported，说明当前网络或账号地区不被 OpenAI OAuth 接受，ReadyCheck 无法绕过，请更换受支持的网络环境后重试。","Complete authorization in your browser. OpenAI OAuth requires a supported region.");
   }
   if (state.status === "authorizationFailed") {
-    return "授权失败。请重新点击连接；如果浏览器显示地区不支持，需要更换受支持的网络环境后重试。";
+    return local("授权失败。请重新点击连接；如果浏览器显示地区不支持，需要更换受支持的网络环境后重试。","Sign-in failed. Retry from a supported region.");
   }
   if (state.connected) {
-    return "Codex 已连接。刷新只读取用量数据，不调用模型。";
+    return local("Codex 已连接。刷新只读取用量数据，不调用模型。","Connected. Refresh reads usage without running a model.");
   }
-  return "Windows 预览版通过 Codex OAuth 授权，token 使用 Electron safeStorage 加密保存。刷新只读取用量数据，不调用模型。";
+  return local("Windows 预览版通过 Codex OAuth 授权，token 使用 Electron safeStorage 加密保存。刷新只读取用量数据，不调用模型。","Codex uses OAuth and encrypted local storage. Refresh only reads usage.");
 }
 
 async function updatePrefs(partial) {

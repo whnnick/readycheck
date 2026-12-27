@@ -644,7 +644,9 @@ button.usage-metric.selected {
 
 .widget #quotaContent {
   min-height: 0;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-app-region:no-drag;
 }
 
 .widget .details-grid {
@@ -744,6 +746,8 @@ body[data-surface="main"] {background:#212121;padding-left:150px;--surface:#1e1e
 .app-shell>section {min-width:0}
 .app-shell>section[hidden],
 body:not([data-page="overview"]) .quota-card,
+body:not([data-page="usage"]) #balanceTrend,
+body:not([data-page="settings"]) #automation,
 body:not([data-page="usage"]) .usage-card,
 body:not([data-page="notifications"]) .notification-history-card,
 body:not([data-page="settings"]) .settings-grid,
@@ -754,3 +758,21 @@ body[data-page="overview"] .quick-options {display:none}
 .connection:last-child {border-bottom:none}
 #keyForm:not([hidden]) {display:flex;gap:6px;flex-wrap:wrap}
 #keyForm input {flex:1}
+.balance-bars{height:86px;display:flex;align-items:end;gap:6px}
+.balance-bars span{flex:1;background:#488fff;border-radius:4px}
+.balance-bars .missing{background:#ffffff40;max-width:4px;margin:auto auto 0}
+#autoRecords{max-height:150px;overflow:auto;padding:8px}
+#autoRecords p{font-size:12px;line-height:1.8}
+
+.bottom-strip #bubble {flex-direction:column-reverse}
+.bottom-strip #rail {display:flex;flex-direction:row;width:auto;height:48px;background:none;box-shadow:none;cursor:default}
+.bottom-strip #rail::before,.bottom-strip #rail::after,.bottom-strip #rail small {display:none}
+.bottom-strip #rail .meter {width:76px;height:100%;flex-direction:row;gap:4px;border-radius:6px;min-width:0}
+.bottom-strip #rail strong {font-size:13px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bottom-strip .gauge {flex:none;width:23px;height:23px}
+.bottom-strip .gauge img,.bottom-strip .gauge svg {width:18px;height:18px}
+.bottom-strip #reading:not([hidden]) {margin:0 0 4px;width:100%;min-height:0}
+@media (prefers-color-scheme:light) {
+  .bottom-strip #rail .meter {color:#161616}
+  .bottom-strip #rail .meter:hover {background:#0001}
+}

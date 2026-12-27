@@ -74,8 +74,6 @@ final class ReadyCheckApplication: NSObject, NSApplicationDelegate {
         application.delegate = delegate
         application.setActivationPolicy(.regular)
         application.finishLaunching()
-        delegate.showMainWindow()
-        application.activate(ignoringOtherApps: true)
         application.run()
     }
 
@@ -89,7 +87,10 @@ final class ReadyCheckApplication: NSObject, NSApplicationDelegate {
         )
         configureMainMenu()
         configureStatusBarItem()
-        showMainWindow()
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let atLogin = event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == keyAELaunchedAsLogInItem
+            || event?.paramDescriptor(forKeyword: AEKeyword(keyAELaunchedAsLogInItem)) != nil
+        if !atLogin { showMainWindow() }
         Task {
             await appModel.reloadNotificationReadiness()
             await appModel.reloadQuotaHistory()
@@ -114,7 +115,7 @@ final class ReadyCheckApplication: NSObject, NSApplicationDelegate {
             }
             #endif
         }
-        NSApp.activate(ignoringOtherApps: true)
+        if !atLogin { NSApp.activate(ignoringOtherApps: true) }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -271,6 +272,8 @@ final class ReadyCheckAppModel {
     private static let oauthLogger = Logger(subsystem: "com.readycheck.app", category: "oauth")
 
     let deepSeek: DeepSeekConnection
+    let tripo: TripoConnection
+    var tripoSelected = false
     let muse: MuseConnection
     var deepSeekAlertRules: [DeepSeekBalanceAlertRule] = []
     var deepSeekAlertStorageError = false
@@ -564,6 +567,7 @@ final class ReadyCheckAppModel {
         self.resetCreditAutomation = resetCreditAutomation ?? ResetCreditAutomation(fileURL:
             Self.defaultQuotaReminderURL.deletingLastPathComponent().appendingPathComponent("reset-credit-automation.json"))
         self.resetCreditClient = resetCreditClient
+        self.tripo = TripoConnection(defaults:widgetVisibilityDefaults)
         self.widgetVisibilityDefaults = widgetVisibilityDefaults
         self.showClaudeInCapsule = !widgetVisibilityDefaults.bool(forKey: "ReadyCheck.hideClaudeInCapsule")
         self.quickDisplaySelection = Set(widgetVisibilityDefaults.stringArray(forKey: Self.quickDisplaySelectionKey)?
@@ -1365,6 +1369,7 @@ final class ReadyCheckAppModel {
             settingsReturnToCatalog = fromCatalog
         }
         if fromCatalog { showServiceCatalog = false }
+        tripoSelected = false
         claudeCodeConnectionSelected = false
         serviceSettingsTarget = target
         mainSettingsSection = section
@@ -1473,6 +1478,7 @@ final class ReadyCheckAppModel {
     func startConnectedServices() async {
         startDeepSeekMonitoring()
         muse.startMonitoring()
+        tripo.start()
         await reloadCodexOAuthConnectionStatus()
         await refresh(reason: .openedPanel)
         startCodexMonitoring()

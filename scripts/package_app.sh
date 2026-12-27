@@ -19,7 +19,7 @@ EXECUTABLE_TARGET="${MACOS_DIR}/ReadyCheckApp"
 ICONSET_DIR="${BUILD_DIR}/ReadyCheck.iconset"
 ICON_SOURCE="${BUILD_DIR}/ReadyCheckIcon1024.png"
 ICON_ARCHIVE="${BUILD_DIR}/ReadyCheck.icns"
-VERSION="0.8.1-dev.1"
+VERSION="0.8.2"
 BUILD_VERSION="${VERSION}"
 SWIFT_PRODUCT_ARGS=(--product ReadyCheckApp)
 case "${1:-}" in
@@ -65,7 +65,7 @@ cp "${EXECUTABLE_SOURCE}" "${EXECUTABLE_TARGET}"
 chmod +x "${EXECUTABLE_TARGET}"
 mkdir -p "${RESOURCES_DIR}/ReadyCheck_ReadyCheckApp.bundle"
 cp "${BUILD_DIR}/release/ReadyCheck_ReadyCheckApp.bundle/"* "${RESOURCES_DIR}/ReadyCheck_ReadyCheckApp.bundle/"
-for resource in readycheck.png deepseek.svg MuseSubscription.js; do
+for resource in readycheck.png deepseek.svg MuseSubscription.js TripoStudio.js; do
     test -s "${RESOURCES_DIR}/ReadyCheck_ReadyCheckApp.bundle/${resource}"
 done
 

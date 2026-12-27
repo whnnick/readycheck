@@ -16,7 +16,13 @@ const {Connections} = require("./services/connections");
 const {CapsuleWindow} = require("./capsule-window");
 const {ReadingAlerts} = require("./services/reading-alerts");
 const model = require("./capsule-model");
-let connections, capsule, readingAlerts;
+let connections, capsule, readingAlerts, taskbar;
+const loginArgs=["--readycheck-login"];
+function atLogin(){
+  if(!isWindows)return false;
+  const info=app.getLoginItemSettings({path:process.execPath,args:loginArgs});
+  return info.executableWillLaunchAtLogin ?? info.openAtLogin;
+}
 function checkAlerts(id) {
   const snapshot = snapshotWithReminderHistory();
   const rows = model.rows(snapshot,Date.now(),true).filter(row=>row.id===id);
@@ -25,6 +31,7 @@ function checkAlerts(id) {
     return delivered.length>0;
   }).then(broadcastState).catch(()=>{});
 }
+let automation;
 let quitting = false;
 let mainWindow = null;
 let widgetWindow = null;
@@ -51,6 +58,7 @@ function createMainWindow() {
     minWidth: 850,
     minHeight: 580,
     title: "ReadyCheck",
+    icon: path.join(__dirname,"readycheck.ico"),
     show: false,
     autoHideMenuBar:true,
     backgroundColor: "#212121",
@@ -62,6 +70,7 @@ function createMainWindow() {
     }
   });
 
+  mainWindow.on("focus",()=>{if(readyState)mainWindow.webContents.send("readycheck:state",snapshotWithReminderHistory());});
   mainWindow.loadFile(path.join(__dirname, "renderer.html"));
   mainWindow.once("ready-to-show", () => mainWindow.show());
   mainWindow.on("closed", () => {
@@ -162,40 +171,71 @@ function clampWidgetToWorkArea() {
 }
 
 function createTray() {
-  const icon = nativeImage.createFromDataURL(buildTrayIconDataURL());
+  const icon = nativeImage.createFromPath(path.join(__dirname,"readycheck.png")).resize({width:32,height:32});
   tray = new Tray(icon);
   tray.setToolTip("ReadyCheck");
   tray.setContextMenu(buildTrayMenu());
   tray.on("click", () => showMainWindow());
 }
 
-function buildTrayIconDataURL() {
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-      <rect width="32" height="32" rx="8" fill="#1683ff"/>
-      <circle cx="16" cy="16" r="9" fill="none" stroke="#ffffff" stroke-width="2.5"/>
-      <path d="M16 16 L22 10" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
-      <circle cx="10" cy="15" r="1.8" fill="#ffffff"/>
-      <circle cx="16" cy="8.5" r="1.6" fill="#ffffff"/>
-      <circle cx="22" cy="18" r="1.8" fill="#ffffff"/>
-    </svg>
-  `;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+function createTaskbar(){
+  const win=new BrowserWindow({width:76,height:48,show:false,frame:false,transparent:true,
+    resizable:false,skipTaskbar:true,alwaysOnTop:true,hasShadow:false,
+    webPreferences:{preload:path.join(__dirname,"preload.js"),sandbox:true,contextIsolation:true,nodeIntegration:false}});
+  win.setAlwaysOnTop(true,"pop-up-menu");
+  taskbar=new (require("./taskbar").Taskbar)(win,()=>{
+    mainWindow?.webContents.send("readycheck:state",snapshotWithReminderHistory());
+  });
+  win.on("close",event=>{
+    if(!quitting){event.preventDefault();updatePrefs({taskbarVisible:false});}
+  });
+  win.once("ready-to-show",()=>taskbar.sync(snapshotWithReminderHistory()));
+  win.loadFile(path.join(__dirname,"widget.html"),{query:{placement:"bottom"}});
 }
 
+let snoozeTimer;
+function capsuleMenu(){
+  const en=readyState.prefs.language==="en";
+  Menu.buildFromTemplate([
+    {label:en?"Open ReadyCheck":"打开主窗口",click:showMainWindow},
+    {label:en?"Quick Display":"快捷显示",submenu:Object.entries(model.names).map(([id,label])=>({
+      label,type:"checkbox",checked:!readyState.prefs.hiddenServices.includes(id),
+      click:item=>{
+        const hidden=new Set(readyState.prefs.hiddenServices);
+        if(item.checked)hidden.delete(id);else hidden.add(id);
+        updatePrefs({hiddenServices:[...hidden]});
+      }
+    }))},
+    {label:en?"Reset position":"重置位置",click:placeWidgetNearBottomRight},
+    {label:en?"Snooze for 15 minutes":"稍后显示（15 分钟）",click:()=>{
+      clearTimeout(snoozeTimer);
+      widgetWindow.hide();
+      snoozeTimer=setTimeout(()=>{
+        snoozeTimer=null;
+        if(readyState.prefs.widgetVisible)widgetWindow.showInactive();
+        broadcastState();
+      },900000);
+      broadcastState();
+    }},
+    {label:en?"Hide widget":"隐藏组件",click:()=>updatePrefs({widgetVisible:false})}
+  ]).popup({window:widgetWindow});
+}
 function buildTrayMenu() {
+  const en=readyState.prefs.language==="en";
   return Menu.buildFromTemplate([
     { label: "ReadyCheck", enabled: false },
     { type: "separator" },
-    { label: "Open", click: () => showMainWindow() },
-    { label: "Refresh", click: () => refreshQuota({ forceSupplemental: true }) },
+    { label: (en?"Open":"打开"), click: () => showMainWindow() },
+    { label: (en?"Refresh":"刷新"), click: () => refreshQuota({ forceSupplemental: true }) },
     {
-      label: readyState.prefs.widgetVisible ? "Hide widget" : "Show widget",
-      click: () => updatePrefs({ widgetVisible: !readyState.prefs.widgetVisible })
+      label: readyState.prefs.widgetVisible && !snoozeTimer ? (en?"Hide widget":"隐藏组件") : (en?"Show widget":"显示组件"),
+      click: () => updatePrefs({ widgetVisible: Boolean(snoozeTimer)||!readyState.prefs.widgetVisible })
     },
-    { label: "Reset widget position", click: () => placeWidgetNearBottomRight() },
+    { label: en?"Taskbar strip":"底部任务栏", type:"checkbox", checked:readyState.prefs.taskbarVisible,
+      click:item=>updatePrefs({taskbarVisible:item.checked}) },
+    { label: (en?"Reset widget position":"重置组件位置"), click: () => placeWidgetNearBottomRight() },
     { type: "separator" },
-    { label: "Quit", click: () => app.quit() }
+    { label: (en?"Quit":"退出"), click: () => app.quit() }
   ]);
 }
 
@@ -211,7 +251,8 @@ function showMainWindow() {
 function broadcastState() {
   const snapshot = snapshotWithReminderHistory();
   capsule?.sync(snapshot);
-  for (const window of [mainWindow,widgetWindow]) {
+  taskbar?.sync(snapshot);
+  for (const window of [mainWindow,widgetWindow,taskbar?.win]) {
     if (!window || window.isDestroyed()) continue;
     window.webContents.send("readycheck:state", snapshot);
   }
@@ -224,7 +265,10 @@ function snapshotWithReminderHistory() {
   const records = [...readingAlerts.history,...(reminderStore ? reminderStore.history() : [])];
   return {
     ...readyState.snapshot(),
-    loginItem: isWindows && app.getLoginItemSettings().openAtLogin,
+    loginItem: atLogin(),
+    taskbarBlocked: taskbar?.blocked,
+    automation: automation.view(readyState.resetAccount),
+    snoozed:Boolean(snoozeTimer),
     services: connections.data,
     enabled: connections.enabled,
     reminderHistory: records.sort((a,b)=>new Date(b.lastAttemptAt)-new Date(a.lastAttemptAt)).slice(0,50)
@@ -232,7 +276,14 @@ function snapshotWithReminderHistory() {
 }
 
 function updatePrefs(partial) {
-  if (isWindows && typeof partial.loginItem==="boolean") app.setLoginItemSettings({openAtLogin:partial.loginItem});
+  if (isWindows && typeof partial.loginItem==="boolean") {
+    app.setLoginItemSettings({openAtLogin:partial.loginItem,path:process.execPath,args:loginArgs});
+  }
+  if(snoozeTimer && Object.hasOwn(partial,"widgetVisible")){
+    clearTimeout(snoozeTimer);
+    snoozeTimer=null;
+    if(partial.widgetVisible&&readyState.prefs.widgetDisplayMode==="detailed")widgetWindow.showInactive();
+  }
   const previousPrefs = readyState.prefs;
   const prefs = prefsStore.save({ ...readyState.prefs, ...partial });
   readyState.updatePrefs(prefs);
@@ -247,7 +298,7 @@ function updatePrefs(partial) {
       widgetWindow.setVisibleOnAllWorkspaces(false);
     }
 
-    if (prefs.widgetDisplayMode === "detailed" && !previousPrefs.widgetVisible && prefs.widgetVisible) {
+    if (prefs.widgetDisplayMode === "detailed" && !snoozeTimer && (previousPrefs.widgetDisplayMode!==prefs.widgetDisplayMode || !previousPrefs.widgetVisible && prefs.widgetVisible) && prefs.widgetVisible) {
       resizeWidgetForMode(prefs.widgetDisplayMode);
       placeWidgetNearBottomRight();
       widgetWindow.showInactive();
@@ -278,10 +329,19 @@ async function refreshQuota(options = {}) {
     snapshot = readyState.preserveKnownManualResetExpirations(
       reminderStore.knownManualResetExpirations()
     );
+    const account=readyState.resetAccount;
     const reminderBatch = reminderStore.prepare(snapshot.quota);
     const deliveredEvents = await deliverReminderNotifications(reminderBatch.events, snapshot.prefs.language);
+    if (account !== readyState.resetAccount) return readyState.snapshot();
     reminderStore.commit(reminderBatch, deliveredEvents);
     checkAlerts("codex");
+    if (!options.eventOnly && automation.view(account).enabled) {
+      const success=await automation.tick(account,()=>!quitting&&readyState.resetAccount===account);
+      if(success && account===readyState.resetAccount){
+        if(Notification.isSupported()) new Notification({title:"ReadyCheck",body:snapshot.prefs.language==="en"?"Codex reset credit redeemed":"Codex 重置卡已使用"}).show();
+        scheduleRateLimitEventRefresh();
+      }
+    }
   }
   broadcastState();
   return readyState.snapshot();
@@ -418,13 +478,13 @@ function startOAuthCallbackServer() {
         }
         broadcastState();
         response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        response.end(buildOAuthResultPage("ReadyCheck 授权完成，可以回到应用。"));
+        response.end(buildOAuthResultPage(readyState.prefs.language==="en"?"Authorization complete. Return to ReadyCheck.":"ReadyCheck 授权完成，可以回到应用。"));
         refreshQuota({forceSupplemental:true}).catch(()=>{});
       } catch (error) {
         readyState.status = "authorizationFailed";
         broadcastState();
         response.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-        response.end(buildOAuthResultPage(`授权失败：${escapeHTML(error.message)}`));
+        response.end(buildOAuthResultPage(readyState.prefs.language==="en"?"Authorization failed. Try again in ReadyCheck.":"授权失败，请返回 ReadyCheck 重试。"));
       } finally {
         stopOAuthCallbackServer();
       }
@@ -447,7 +507,7 @@ function stopOAuthCallbackServer() {
 }
 
 function buildOAuthResultPage(message) {
-  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>ReadyCheck</title><body style="font-family:system-ui;padding:32px;background:#111827;color:#f9fafb"><h1>ReadyCheck</h1><p>${message}</p></body></html>`;
+  return `<!doctype html><html lang="${readyState.prefs.language}"><meta charset="utf-8"><title>ReadyCheck</title><body style="font-family:system-ui;padding:32px;background:#111827;color:#f9fafb"><h1>ReadyCheck</h1><p>${message}</p></body></html>`;
 }
 
 function escapeHTML(value) {
@@ -491,12 +551,27 @@ function scheduleRateLimitEventRefresh() {
 
 function registerIpc() {
   ipcMain.on("readycheck:capsule", (event,action)=>{
-    if (event.sender === widgetWindow?.webContents) capsule.handle(action);
+    if(event.sender===taskbar?.win.webContents)return taskbar.handle(action);
+    if (event.sender === widgetWindow?.webContents) action==="menu"?capsuleMenu():capsule.handle(action);
   });
   ipcMain.handle("readycheck:service", async (event,id,action,value)=>{
     if (event.sender !== mainWindow?.webContents) return;
     await connections.act(id,action,value);
-    updatePrefs({museEnabled:connections.enabled.muse,claudeEnabled:connections.enabled.claude});
+    updatePrefs({tripoEnabled:connections.enabled.tripo,museEnabled:connections.enabled.muse,claudeEnabled:connections.enabled.claude});
+  });
+  ipcMain.handle("readycheck:auto-reset", async (event,on)=>{
+    const account=readyState.resetAccount;
+    if(!account||event.sender!==mainWindow?.webContents||typeof on!=="boolean")return;
+    if(on){
+      const en=readyState.prefs.language==="en";
+      const answer=await require("electron").dialog.showMessageBox(mainWindow,{
+        type:"warning",buttons:en?["Cancel","Enable"]:["取消","开启"],defaultId:0,cancelId:0,
+        message:en?"Allow automatic use of expiring reset credits?":"允许自动使用即将到期的重置卡？",
+        detail:en?"ReadyCheck can spend a real reset credit in its last hour on the current Codex account, even if quota remains. This cannot be undone.":"ReadyCheck 会在当前 Codex 账号的重置卡到期前一小时内自动用卡，即使尚有额度。操作无法撤销。"
+      });
+      if(answer.response!==1||readyState.resetAccount!==account)return;
+    }
+    try{automation.enable(account,on);}finally{broadcastState();}
   });
   ipcMain.handle("readycheck:get-state", () => snapshotWithReminderHistory());
   ipcMain.handle("readycheck:refresh", () => refreshQuota({ forceSupplemental: true }));
@@ -514,7 +589,10 @@ function registerIpc() {
   });
 }
 
-app.whenReady().then(async () => {
+if (!app.requestSingleInstanceLock()) app.quit();
+else app.whenReady().then(async () => {
+  app.on("second-instance",showMainWindow);
+  if(isWindows)app.setAppUserModelId("com.readycheck.app");
   if (!isWindows) {
     console.warn("ReadyCheck Windows preview is intended to run on Windows.");
   }
@@ -530,6 +608,7 @@ app.whenReady().then(async () => {
     historyStore: new QuotaHistoryStore(userDataPath)
   });
   readingAlerts = new ReadingAlerts(userDataPath);
+  automation=new (require("./services/automation").Automation)(userDataPath);
   connections = new Connections(userDataPath,readyState.prefs,(id,reset)=>{
     if (reset) {
       readingAlerts.clearBalance();
@@ -540,8 +619,9 @@ app.whenReady().then(async () => {
   });
   registerIpc();
   await readyState.reloadConnectionStatus();
-  createMainWindow();
+  if(!isWindows || !process.argv.includes(loginArgs[0])) createMainWindow();
   createWidgetWindow();
+  if(isWindows) createTaskbar();
   createTray();
   if (connections.enabled.muse) connections.openMuse(false);
   const {screen} = require("electron");
@@ -566,6 +646,8 @@ app.on("before-quit", () => {
   if (rateLimitEventTimer) {
     clearTimeout(rateLimitEventTimer);
   }
+  taskbar?.stop();
+  connections?.studio.stop(false);
   connections?.closeMuse();
   connections?.stopSession();
   rateLimitMonitor?.stop();

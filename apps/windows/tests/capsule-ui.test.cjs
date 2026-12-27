@@ -20,6 +20,9 @@ app.whenReady().then(async()=>{
   state.lastRefreshAt=new Date().toISOString();
   state.quota.windows=[{labelKey:"quota.window.codex.5h",remainingRatio:.38,resetAt:new Date(Date.now()+7200000).toISOString(),unit:"percent"},
     {labelKey:"quota.window.codex.7d",remainingRatio:.8,resetAt:new Date(Date.now()+360000000).toISOString(),unit:"percent"}];
+  state.quota.windows[0].id="h5";
+  state.quotaHistory=[0.52,0.48,0.38].map((remainingRatio,i)=>({
+    recordedAt:new Date(Date.now()-(2-i)*300000).toISOString(),values:[{windowID:"h5",remainingRatio}]}));
   state.services={muse:model.muse({usage:{percentUsed:30}}),
     deepseek:model.deepSeek({balance_infos:[{total_balance:"6.72",currency:"CNY"}]})};
   ipcMain.handle("readycheck:get-state",()=>state);
@@ -39,7 +42,7 @@ app.whenReady().then(async()=>{
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   await wait(400);
   assert.deepEqual(errors,[]);
-  assert.equal(await main.webContents.executeJavaScript('document.querySelectorAll(".connection").length'),4);
+  assert.equal(await main.webContents.executeJavaScript('document.querySelectorAll(".connection").length'),5);
   assert.deepEqual(await run('[...document.querySelectorAll(".meter strong")].map(b=>b.textContent)'),["38%","70%","6.72"]);
   assert.equal(await run('rail.offsetHeight'),204);
   async function capture(name) {
@@ -48,6 +51,12 @@ app.whenReady().then(async()=>{
   }
   console.log(dir);
   await capture("collapsed");
+  await main.webContents.executeJavaScript('render({...currentState,prefs:{...currentState.prefs,language:"en"}})');
+  for(const page of ["usage","settings","notifications","overview"]){
+    const chinese=await main.webContents.executeJavaScript(`document.querySelector('#side [data-page="${page}"]').click(); document.body.innerText.split("\\n").filter(line=>/[一-鿿]/.test(line)&&line!=="中文")`);
+    assert.deepEqual(chinese,[]);
+  }
+  await main.webContents.executeJavaScript('render({...currentState,prefs:{...currentState.prefs,language:"zh-CN"}})');
   for (const [page,selector] of [["usage",".usage-card"],["notifications",".notification-history-card"],["settings",".settings-grid"],["overview","#connections"]]) {
     const visible = await main.webContents.executeJavaScript(`document.querySelector('#side [data-page="${page}"]').click(); document.querySelector('${selector}').offsetHeight>0`);
     assert.equal(visible,true);
@@ -62,6 +71,8 @@ app.whenReady().then(async()=>{
   await run('document.querySelector(".meter").click()');
   await wait(100);
   assert.equal(await run('pinned'),true);
+  assert.match(await run('reading.innerText'),/已用 62%/);
+  assert.equal(await run('reading.querySelectorAll(".mini-trend i").length'),12);
   await capture("detail");
   await run('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))');
   await wait(150);
@@ -81,6 +92,54 @@ app.whenReady().then(async()=>{
   capsule.sync(state);
   assert.equal(win.isVisible(),true);
   assert.deepEqual(errors,[]);
-  console.log("Capsule UI passed");
+  const script=fs.readFileSync(path.join(source,"src/TripoStudio.js"),"utf8");
+  assert.equal(script,fs.readFileSync(path.resolve(__dirname,"../../../Sources/ReadyCheckApp/Resources/TripoStudio.js"),"utf8"));
+  const fixture=new BrowserWindow({show:false,width:900,height:640,webPreferences:{sandbox:true}});
+  await fixture.loadURL("data:text/html,<body></body>");
+  const evaluate=code=>fixture.webContents.executeJavaScriptInIsolatedWorld(1001,[{code}]);
+  assert.equal(await evaluate(script),null);
+  for (const [html,expected] of [
+    ['<header><button>1,250 credits</button></header>',1250],
+    ['<header><span class="credit-balance">0</span></header>',0],
+    ['<button>剩余积分 12.50</button>',12.5],
+    ['<button>Sign in</button><header><span>200 credits</span></header>',null],
+    ['<header><span>50 credits</span><span>10 credits</span></header>',null],
+    ['<header><button>200 credits / month</button></header>',null],
+    ['<div hidden data-testid="credits">1000</div>',null],
+    ['<article><button>100 credits</button></article>',null]
+  ]){
+    const result=await evaluate("document.body.innerHTML="+JSON.stringify(html)+";"+script.replace("location.origin","'https://studio.tripo3d.ai'"));
+    assert.equal(result?.value??null,expected);
+  }
+  state.services.tripo={connected:true,at:Date.now(),balances:[{value:"0",unit:"pts"}]};
+  state.services.claude={connected:true,windows:[{unit:"5h",remainingRatio:.55}]};
+  capsule.sync(state);
+  win.webContents.send("readycheck:state",state);
+  await wait(300);
+  assert.equal(await run('rail.offsetHeight'),320);
+  assert.equal(await run('rail.querySelector("[data-id=tripo] strong").textContent'),"0");
+  await capture("five");
+  state.prefs.taskbarVisible=true;
+  state.prefs.widgetVisible=false;
+  state.prefs.widgetDisplayMode="detailed";
+  state.prefs.hiddenServices=["claude","tripo"];
+  const bar=new BrowserWindow({...options,width:228,height:48});
+  await bar.loadFile(path.join(source,"src/widget.html"),{query:{placement:"bottom"}});
+  const bottom=code=>bar.webContents.executeJavaScript(code);
+  await wait(250);
+  assert.deepEqual(await bottom('[...rail.querySelectorAll("button")].map(b=>b.dataset.id)'),["codex","muse","deepseek"]);
+  assert.equal(await bottom("rail.scrollWidth"),228);
+  bar.showInactive();
+  await wait(150);
+  fs.writeFileSync(path.join(dir,"taskbar.png"),(await bar.webContents.capturePage()).toPNG());
+  bar.setSize(330,408);
+  bar.webContents.send("readycheck:layout",{bottom:true,x:0,height:48});
+  await bottom('rail.querySelector(".meter").click()');
+  await wait(160);
+  assert.equal(await bottom('reading.getBoundingClientRect().bottom<=rail.getBoundingClientRect().top && !reading.hidden'),true);
+  assert.equal(await bottom('rail.getBoundingClientRect().bottom'),408);
+  assert.equal(await bottom('reading.querySelector("section").scrollHeight<=reading.querySelector("section").clientHeight'),true);
+  fs.writeFileSync(path.join(dir,"taskbar-open.png"),(await bar.webContents.capturePage()).toPNG());
+  console.log("Capsule UI, bottom strip and Studio credit checks passed");
   app.exit(0);
 }).catch(error=>{console.error(error);app.exit(1);});

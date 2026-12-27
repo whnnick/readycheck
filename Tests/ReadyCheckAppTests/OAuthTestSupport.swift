@@ -22,6 +22,7 @@ actor OAuthTestCredentials: CredentialStore {
         held = nil
     }
     func loadCredential(for key: CredentialKey) async throws -> String? {
+        guard key == CodexOAuthTokenStore.defaultKey else { return nil }
         let value = try token.map { String(data: try JSONEncoder().encode($0), encoding: .utf8)! }
         if hold {
             hold = false; heldValue = value

@@ -138,7 +138,8 @@ class ReadyCheckState {
   }
 
   applyToken(token) {
-    const identity = token && (token.accountID || accountIDFromToken(token.accessToken) || token.email);
+    this.resetAccount=token && (token.accountID || accountIDFromToken(token.accessToken));
+    const identity = this.resetAccount || token?.email;
     const owner = identity ? require("node:crypto").createHash("sha256").update(identity).digest("hex") : null;
     if (owner !== this.owner) {
       this.owner = owner;

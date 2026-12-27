@@ -16,24 +16,24 @@ assert.equal(isAllowedForRefresh("http://chatgpt.com/backend-api/wham/usage"), f
 
 assert.deepEqual(normalizePrefs({ refreshIntervalMinutes: 99, widgetDisplayMode: "full" }), {
   language: "zh-CN",
-  widgetVisible: true,
+  taskbarVisible:false, widgetVisible: true,
   widgetAlwaysOnTop: true,
-  widgetDisplayMode: "capsule", hiddenServices: [], position: null, balanceLimits:{}, lowPercent:null, codexPeriod:"5h", museEnabled: false, claudeEnabled: false
+  widgetDisplayMode: "capsule", hiddenServices: [], position: null, balanceLimits:{}, lowPercent:null, codexPeriod:"5h", tripoEnabled:false, museEnabled: false, claudeEnabled: false
 });
 
 assert.deepEqual(
   normalizePrefs({
     language: "en",
     refreshIntervalMinutes: 3,
-    widgetVisible: false,
+    taskbarVisible:false, widgetVisible: false,
     widgetAlwaysOnTop: false,
     widgetDisplayMode: "detailed"
   }),
   {
     language: "en",
-    widgetVisible: false,
+    taskbarVisible:false, widgetVisible: false,
     widgetAlwaysOnTop: false,
-    widgetDisplayMode: "detailed", hiddenServices: [], position: null, balanceLimits:{}, lowPercent:null, codexPeriod:"5h", museEnabled: false, claudeEnabled: false
+    widgetDisplayMode: "detailed", hiddenServices: [], position: null, balanceLimits:{}, lowPercent:null, codexPeriod:"5h", tripoEnabled:false, museEnabled: false, claudeEnabled: false
   }
 );
 
