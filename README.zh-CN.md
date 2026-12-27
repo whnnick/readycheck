@@ -16,6 +16,7 @@
 | --- | --- | --- |
 | 稳定发布通道 | 0.8.0 | [Mac DMG](https://github.com/whnnick/readycheck/releases/download/v0.8.0/ReadyCheck-0.8.0-macos.dmg) · [Windows ZIP](https://github.com/whnnick/readycheck/releases/download/v0.8.0/ReadyCheck-0.8.0-windows-x64-portable.zip) |
 | **公开源码** | **0.8.0** | [源码 tag](https://github.com/whnnick/readycheck/tree/v0.8.0) · [发布说明](docs/versions/0.8.0/RELEASE_NOTES.zh-CN.md) |
+| **Windows 预览版** | **0.8.1-dev.1** | [Windows x64 ZIP](https://github.com/whnnick/readycheck/releases/download/v0.8.1-dev.1/ReadyCheck-0.8.1-dev.1-windows-x64-portable.zip) |
 | **上一预览版** | **0.7.2-dev.12** | [Mac DMG](https://github.com/whnnick/readycheck/releases/download/v0.7.2-dev.12/ReadyCheck-0.7.2-dev.12-macos.dmg) · [Windows ZIP](https://github.com/whnnick/readycheck/releases/download/v0.7.2-dev.12/ReadyCheck-0.7.2-dev.12-windows-x64-portable.zip) |
 
 两端安装包与验收记录见[QA](docs/versions/0.8.0/QA.zh-CN.md).
@@ -82,7 +83,7 @@ macOS 还支持独立的 DeepSeek API Key 连接：按币种显示官方余额�
 | 平台 | 当前范围 |
 | --- | --- |
 | **macOS / Apple silicon / 14+** | Codex、Claude Code、Muse、DeepSeek [验收](docs/versions/0.8.0/QA.zh-CN.md) |
-| **Windows x64** | 独立 Electron Codex 客户端与便携 ZIP，Windows 运行器上的服务、UI 冒烟及原生网络栈检查通过。原报 OAuth 403 电脑的真实账号结果仍有待验证。[Windows QA](docs/WINDOWS_QA.zh-CN.md)。 |
+| **Windows x64** | 0.8.1-dev.1 · Windows 开发版加入竖向气泡、四服务连接、快捷显示、低额提醒和分账号历史。 [功能检查](docs/versions/0.8.1/QA.zh-CN.md) |
 
 其他账号、全部显示/Spaces/全屏组合、系统登录及每种真实提醒边界尚未全面验收，实际证据和发布门槛见[黑盒检查](docs/versions/0.7.0/QA.zh-CN.md)。
 

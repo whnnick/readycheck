@@ -687,3 +687,70 @@ button.usage-metric.selected {
     grid-template-columns: 1fr;
   }
 }
+
+#bubble,[data-widget-mode="capsule"] .widget {display:none}
+[data-widget-mode="capsule"] #bubble {display:flex;height:100vh;-webkit-app-region:no-drag;user-select:none}
+#bubble.left {flex-direction:row-reverse}
+#rail {flex:none;position:relative;width:48px;align-self:flex-start;background:#1e1e1ef7;border-radius:24px;box-shadow:inset 0 0 0 0.7px #ffffff75;cursor:grab;touch-action:none}
+#rail::before,#rail::after {content:"";height:2px;width:12px;border-radius:2px;background:#ffffff32;display:block;margin:auto}
+#rail::before {margin:5px auto 4px}
+#rail::after {margin:3px auto 4px}
+#rail button {display:flex;width:100%;align-items:center;justify-content:center;flex-direction:column;gap:0;padding:0;background:none;color:#fffd;border-radius:22px}
+#rail button:hover,#rail button:focus-visible {background:#ffffff15}
+#rail .meter {height:58px}
+#rail strong {font-size:15px;font-weight:750;line-height:18px;letter-spacing:-.5px}
+#rail small {font-size:7px;color:#fff9;font-weight:700;line-height:9px;max-width:42px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rail #more {height:10px;font-size:10px;letter-spacing:1px}
+.gauge {display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:conic-gradient(var(--ring) var(--angle),#ffffff29 0);position:relative;isolation:isolate}
+.gauge::before {content:"";position:absolute;inset:1.5px;background:#1e1e1e;border-radius:50%;z-index:-1}
+.gauge img,.gauge svg {width:22px;height:22px;border-radius:50%;color:#2197fc}
+.gauge.deepseek {background:#3954c1}
+.gauge.deepseek img {width:18px;height:18px}
+.gauge.claude {color:#ff956e}
+#reading:not([hidden]) {flex:1;margin-left:6px;border:1px solid #ffffff28;background:#111317fa;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;font-size:12px;min-width:0}
+.left #reading {margin:0 6px 0 0}
+#reading header,#reading footer,.connection,.connection label {display:flex;align-items:center;gap:8px}
+#reading header strong,#reading footer button:first-child {margin-right:auto}
+#reading section {flex:1;overflow:auto;color:#fff9}
+#reading p {margin:8px 0 3px;color:white;font-size:14px}
+#reading b {float:right}
+#reading progress {display:block;width:100%;accent-color:#27c6f0;margin-bottom:3px}
+#reading footer {justify-content:flex-end;font-size:11px}
+.connection {padding:8px 0;border-bottom:1px solid var(--stroke)}
+.connection label {min-width:160px;font-weight:600}
+.connection span:not(.gauge) {color:var(--muted);margin-right:auto}
+#serviceHint {margin-top:10px}
+#keyForm input {width:50%;padding:6px}
+.quick-options,#alertForm {display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.quick-options summary {cursor:pointer}
+#alertForm input {width:72px}
+.mini-trend {display:flex;align-items:end;gap:1px;height:32px;margin:8px 0 3px}
+.mini-trend i {background:#299dde;flex:1;border-radius:2px}
+
+body[data-surface="main"] {background:#212121;padding-left:150px;--surface:#1e1e1e;--stroke:#ffffff15}
+.app-shell .glass {box-shadow:none;border:0}
+.app-shell .hero {background:none;padding:4px 0 10px;border-radius:0;border-bottom:1px solid var(--stroke)}
+.hero div {margin-right:auto}
+.hero h1 {font-size:18px}
+.hero p {display:none}
+.hero .status-pill {margin-left:0}
+#side {position:fixed;inset:0 auto 0 0;display:flex;flex-direction:column;gap:6px;padding:20px 10px;width:150px;border-right:1px solid var(--stroke)}
+#side strong {display:flex;align-items:center;gap:9px;margin:0 5px 16px}
+#side img {width:26px;height:26px}
+#side button {padding:9px 16px;text-align:left;background:none;border:1px solid transparent;border-radius:24px;color:var(--muted)}
+#side button:hover {background:#ffffff0a}
+#side button[aria-current] {background:#ffffff25;border-color:#ffffff65;color:white}
+#side small {margin-top:auto;color:var(--muted);font-size:11px}
+.app-shell>section {min-width:0}
+.app-shell>section[hidden],
+body:not([data-page="overview"]) .quota-card,
+body:not([data-page="usage"]) .usage-card,
+body:not([data-page="notifications"]) .notification-history-card,
+body:not([data-page="settings"]) .settings-grid,
+body:not([data-page="settings"]) .toolbar,
+body:not([data-page="overview"]):not([data-page="settings"]) #connections,
+body[data-page="overview"] #serviceHint,
+body[data-page="overview"] .quick-options {display:none}
+.connection:last-child {border-bottom:none}
+#keyForm:not([hidden]) {display:flex;gap:6px;flex-wrap:wrap}
+#keyForm input {flex:1}

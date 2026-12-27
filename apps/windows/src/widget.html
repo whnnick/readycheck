@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="./styles.css">
   </head>
   <body data-surface="widget">
+    <div id="bubble"><div id="rail"></div><aside id="reading" hidden></aside></div>
     <section class="widget glass" id="widgetRoot">
       <header class="widget-header">
         <div>
@@ -15,15 +16,17 @@
         </div>
         <button id="widgetRefreshButton" title="刷新">↻</button>
       </header>
-      <div class="widget-style" role="group" aria-label="Widget 样式">
-        <span>Widget 样式</span>
+      <div class="widget-style" role="group" aria-label="组件样式">
+        <span>组件样式</span>
         <div class="segmented-control">
-          <button type="button" data-widget-mode-option="minimal">极简</button>
+          <button type="button" data-widget-mode-option="capsule">气泡</button>
           <button type="button" data-widget-mode-option="detailed">详细</button>
         </div>
       </div>
       <div id="quotaContent"></div>
     </section>
+    <script src="./capsule-model.js"></script>
+    <script src="./capsule.js"></script>
     <script src="./renderer.js"></script>
   </body>
 </html>

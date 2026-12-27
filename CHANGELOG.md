@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1-dev.1 - 2026-12-27
+
+- The Windows development build adds a vertical capsule, four service connections, Quick Display, low alerts and account-scoped history. [Functional checks](docs/versions/0.8.1/QA.md)
+
 ## 0.8.0 - 2026-12-13
 
 - The Mac capsule shows Claude Code when you sign in and select it in Quick Display. Click the row for 5-hour and 7-day remaining quota, reset times and the last reading. [Release notes](docs/versions/0.8.0/RELEASE_NOTES.md)

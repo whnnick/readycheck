@@ -8,7 +8,12 @@ const SAMPLE_INTERVAL_MS = 60 * 1000;
 
 class QuotaHistoryStore {
   constructor(userDataPath) {
-    this.filePath = path.join(userDataPath, "quota-history.json");
+    this.directory = userDataPath;
+    this.setAccount(null);
+  }
+
+  setAccount(owner) {
+    this.filePath = path.join(this.directory,owner ? "quota-history-"+owner+".json" : "quota-history.json");
   }
 
   load(now = new Date()) {

@@ -36,7 +36,7 @@ assert.equal(packageJSON.scripts["package:win"].includes("^/(tests|node_modules)
 
 const widgetHTML = fs.readFileSync(path.join(appRoot, "src/widget.html"), "utf8");
 assert.equal(widgetHTML.includes("<select"), false, "widget should not use native select controls");
-assert.equal(widgetHTML.includes('data-widget-mode-option="minimal"'), true);
+assert.equal(widgetHTML.includes('data-widget-mode-option="capsule"'), true);
 assert.equal(widgetHTML.includes('data-widget-mode-option="detailed"'), true);
 
 const rendererHTML = fs.readFileSync(path.join(appRoot, "src/renderer.html"), "utf8");

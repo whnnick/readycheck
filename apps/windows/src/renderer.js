@@ -65,11 +65,12 @@ const MAX_USAGE_ATTRIBUTABLE_GAP_MS = 10 * 60 * 1000;
 
 function render(state) {
   currentState = state;
+  renderServices(state);
   document.body.dataset.connected = state.connected ? "true" : "false";
   document.body.dataset.widgetMode = state.prefs.widgetDisplayMode;
 
   if (elements.connectionStatus) {
-    elements.connectionStatus.textContent = state.connected ? "已连接" : "未连接";
+    elements.connectionStatus.textContent = state.connected ? "Codex 已连接" : "Codex 未连接";
   }
   if (elements.accountText) {
     elements.accountText.textContent = state.accountEmail || "未连接";
@@ -156,7 +157,12 @@ function notificationHistoryMarkup(records, isEnglish) {
   }
   return records.map((record) => {
     const status = notificationHistoryStatus(record.status, isEnglish);
-    const title = record.kind === "creditsStarted"
+    const alertTitles = {
+      low:isEnglish?"Codex quota low":"Codex 低额度",
+      recovered:isEnglish?"Codex quota recovered":"Codex 额度已恢复",
+      balance:isEnglish?"DeepSeek balance low":"DeepSeek 低余额"
+    };
+    const title = Object.hasOwn(alertTitles,record.kind) ? alertTitles[record.kind]+" · "+escapeHTML(record.unit) : record.kind === "creditsStarted"
       ? (isEnglish ? "Codex Credits started" : "已开始使用 Codex Credits")
       : (record.resetIndex
         ? (isEnglish
@@ -210,8 +216,8 @@ function renderQuota(state) {
     const creditsRow = codexCreditsText(details);
     rows.push(`
       <div class="details-grid">
-        <span>${isWidget ? "套餐" : "套餐"}</span><strong>${details.plan || "未提供"}</strong>
-        <span>${isWidget ? "续期" : "续期时间"}</span><strong>${formatDate(details.subscriptionRenewalAt) || "未提供"}</strong>
+        <span>${isWidget ? "套餐" : "套餐"}</span><strong>${escapeHTML(details.plan || "未提供")}</strong>
+        <span>${new Date(details.subscriptionRenewalAt) <= new Date() && details.subscriptionRenewalAt ? "上次记录有效至" : "订阅有效至"}</span><strong>${formatDate(details.subscriptionRenewalAt) || "未提供"}</strong>
         ${creditsRow ? `<span>Credits 余额</span><strong>${creditsRow}</strong>` : ""}
         ${manualResetExpirationRows(details)}
       </div>

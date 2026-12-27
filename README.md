@@ -16,6 +16,7 @@
 | --- | --- | --- |
 | Stable release channel | 0.8.0 | [Mac DMG](https://github.com/whnnick/readycheck/releases/download/v0.8.0/ReadyCheck-0.8.0-macos.dmg) · [Windows ZIP](https://github.com/whnnick/readycheck/releases/download/v0.8.0/ReadyCheck-0.8.0-windows-x64-portable.zip) |
 | **Public source** | **0.8.0** | [Source tag](https://github.com/whnnick/readycheck/tree/v0.8.0) · [Release notes](docs/versions/0.8.0/RELEASE_NOTES.md) |
+| **Windows preview** | **0.8.1-dev.1** | [Windows x64 ZIP](https://github.com/whnnick/readycheck/releases/download/v0.8.1-dev.1/ReadyCheck-0.8.1-dev.1-windows-x64-portable.zip) |
 | **Previous preview** | **0.7.2-dev.12** | [Mac DMG](https://github.com/whnnick/readycheck/releases/download/v0.7.2-dev.12/ReadyCheck-0.7.2-dev.12-macos.dmg) · [Windows ZIP](https://github.com/whnnick/readycheck/releases/download/v0.7.2-dev.12/ReadyCheck-0.7.2-dev.12-windows-x64-portable.zip) |
 
 See the package and regression checks in [QA](docs/versions/0.8.0/QA.md).
@@ -82,7 +83,7 @@ Missing samples stay blank. Old/failed readings retain their status and original
 | Platform | Current scope |
 | --- | --- |
 | **macOS / Apple silicon / 14+** | Codex, Claude Code, Muse and DeepSeek. [QA](docs/versions/0.8.0/QA.md) |
-| **Windows x64** | Separate Electron Codex client and portable ZIP. Windows-runner service, UI smoke and native network-stack checks passed. Real-account reproduction on the original OAuth 403 machine remains unavailable. [Windows QA](docs/WINDOWS_QA.md). |
+| **Windows x64** | 0.8.1-dev.1 · The Windows development build adds a vertical capsule, four service connections, Quick Display, low alerts and account-scoped history. [Functional checks](docs/versions/0.8.1/QA.md) |
 
 Other accounts, all display/Spaces/fullscreen combinations, OS login and every live reminder boundary are not comprehensively accepted. Current evidence and release gates are recorded in [black-box checks](docs/versions/0.7.0/QA.md).
 

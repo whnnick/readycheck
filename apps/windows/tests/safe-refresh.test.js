@@ -18,7 +18,7 @@ assert.deepEqual(normalizePrefs({ refreshIntervalMinutes: 99, widgetDisplayMode:
   language: "zh-CN",
   widgetVisible: true,
   widgetAlwaysOnTop: true,
-  widgetDisplayMode: "minimal"
+  widgetDisplayMode: "capsule", hiddenServices: [], position: null, balanceLimits:{}, lowPercent:null, codexPeriod:"5h", museEnabled: false, claudeEnabled: false
 });
 
 assert.deepEqual(
@@ -33,7 +33,7 @@ assert.deepEqual(
     language: "en",
     widgetVisible: false,
     widgetAlwaysOnTop: false,
-    widgetDisplayMode: "detailed"
+    widgetDisplayMode: "detailed", hiddenServices: [], position: null, balanceLimits:{}, lowPercent:null, codexPeriod:"5h", museEnabled: false, claudeEnabled: false
   }
 );
 

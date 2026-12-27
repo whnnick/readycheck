@@ -9,7 +9,7 @@ const source = (relativePath) => fs.readFileSync(path.join(appRoot, relativePath
 
 const widgetHTML = source("src/widget.html");
 assert.equal(widgetHTML.includes("<select"), false, "widget must not use native select controls");
-assert.equal(widgetHTML.includes('data-widget-mode-option="minimal"'), true);
+assert.equal(widgetHTML.includes('data-widget-mode-option="capsule"'), true);
 assert.equal(widgetHTML.includes('data-widget-mode-option="detailed"'), true);
 
 const styles = source("src/styles.css");
@@ -89,6 +89,6 @@ assert.match(main, /detailed:\s*\{\s*width:\s*350,\s*height:\s*360\s*\}/);
 assert.match(main, /previousPrefs\.widgetAlwaysOnTop !== prefs\.widgetAlwaysOnTop/);
 assert.match(main, /setAlwaysOnTop\(prefs\.widgetAlwaysOnTop,\s*prefs\.widgetAlwaysOnTop \? "floating" : "normal"\)/);
 assert.match(main, /!previousPrefs\.widgetVisible && prefs\.widgetVisible/);
-assert.match(main, /reminderHistory:\s*reminderStore \? reminderStore\.history\(\) : \[\]/);
+assert.match(main, /reminderStore \? reminderStore\.history\(\) : \[\]/);
 
 console.log("Windows UI behavior checks passed.");

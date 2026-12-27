@@ -8,8 +8,8 @@ Current preview:
 
 - Electron main process with a Windows tray entry.
 - Main window with quota, account, widget, refresh, and update sections.
-- Floating desktop widget with Minimal and Detailed modes.
-- Local preferences for language, refresh interval, widget visibility, always-on-top, and widget style.
+- Vertical capsule with Codex, Claude Code, Muse and DeepSeek, plus a detailed Codex card. See [checks](../../docs/versions/0.8.1/QA.md).
+- Local preferences for language, Quick Display, widget visibility, always-on-top, and widget style.
 - Safe-refresh endpoint allow-list matching the macOS safety boundary.
 - Codex OAuth loopback callback flow.
 - Encrypted token storage through Electron `safeStorage`.
@@ -49,7 +49,7 @@ From the repository root:
 scripts/package_windows_portable.sh
 ```
 
-The script writes `dist/windows/ReadyCheck-0.1.81-windows-x64-portable.zip`. Unzip it on Windows and run `ReadyCheck-win32-x64/ReadyCheck.exe`.
+The script writes `dist/windows/ReadyCheck-0.8.1-dev.1-windows-x64-portable.zip`. Unzip it on Windows and run `ReadyCheck-win32-x64/ReadyCheck.exe`.
 
 This is a portable preview package, not an installer. It is intended for black-box testing before the signed Windows installer work starts.
 

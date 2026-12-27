@@ -1,0 +1,62 @@
+"use strict";
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const fs = require("node:fs");
+const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(),"readycheck-connections-"));
+const net = {};
+const electron = require.resolve("electron");
+require.cache[electron] = {loaded:true,exports:{net,safeStorage:{
+  encryptString:text=>Buffer.from(text,"utf8"),decryptString:data=>data.toString()
+}}};
+const {Connections} = require("../src/services/connections");
+delete require.cache[electron];
+const service = new Connections(dir,{},()=>{});
+async function check() {
+  net.fetch=async (url,options)=>{
+    assert.equal(url,"https://api.deepseek.com/user/balance");
+    assert.equal(options.redirect,"error");
+    assert.equal(options.credentials,"omit");
+    return {ok:true,json:async()=>({balance_infos:[{currency:"USD",total_balance:"42.1234"}]})};
+  };
+  await service.act("deepseek","connect","synthetic");
+  assert.equal(service.data.deepseek.balances[0].value,"42.12");
+  assert.equal(JSON.stringify(service.data).includes("synthetic"),false);
+  net.fetch=async()=>({ok:false,status:401});
+  await service.act("deepseek","connect","rejected");
+  assert.equal(fs.readFileSync(service.file,"utf8"),"synthetic");
+  let complete;
+  net.fetch=()=>new Promise(resolve=>{complete=resolve;});
+  const pending=service.read("deepseek");
+  await service.act("deepseek","disconnect");
+  complete({ok:true,json:async()=>({balance_infos:[{currency:"USD",total_balance:"20"}]})});
+  await pending;
+  assert.equal(service.data.deepseek,undefined);
+  assert.equal(fs.existsSync(service.file),false);
+  service.museWindow={hide(){},webContents:{
+    isLoadingMainFrame:()=>false,getURL:()=>"https://muse.ai/",
+    executeJavaScript:async script=>{
+      new Function("return "+script);
+      return JSON.stringify({actionID:"a".repeat(40),flight:"1:"+JSON.stringify({subscription:{usage:{percentUsed:67}}})});
+    }
+  }};
+  await service.read("muse");
+  assert.equal(Math.round(service.data.muse.windows[0].remainingRatio*100),33);
+  service.museWindow.webContents.getURL=()=>"https://example.org/";
+  await service.read("muse");
+  assert.equal(service.data.muse.connected,undefined);
+  service.status=async()=>"A";
+  await service.read("claude");
+  service.directory=fs.mkdtempSync(path.join(dir,"session-"));
+  fs.writeFileSync(path.join(service.directory,"usage.json"),JSON.stringify({five_hour:{
+    used_percentage:30,resets_at:Math.floor(Date.now()/1000)+600}}));
+  await service.read("claude");
+  assert.equal(service.data.claude.windows[0].remainingRatio,.7);
+  service.status=async()=>"B";
+  await service.read("claude");
+  assert.deepEqual(service.data.claude,{connected:true});
+  service.status=async()=>null;
+  await service.read("claude");
+  assert.equal(service.data.claude.connected,undefined);
+  console.log("Provider login, read, replacement and disconnect tests passed");
+}
+check().finally(()=>fs.rmSync(dir,{recursive:true,force:true}));

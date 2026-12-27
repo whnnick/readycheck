@@ -43,7 +43,7 @@ There is no Windows installer yet; both the portable zip and source flow are pre
 4. After the browser returns to `localhost:1455/auth/callback`, confirm ReadyCheck shows the connected account email.
 5. Select **Refresh** and confirm the validated quota windows currently returned by Codex appear.
 6. If Codex is installed and logged in to the same email, confirm the official 7/30/90-day Token dashboard appears. Otherwise confirm the local quota-decrease fallback remains clearly labelled.
-7. Switch between Minimal and Detailed widget styles and confirm text does not turn vertical, overlap, or overflow.
+7. Switch between Capsule and Detailed widget styles and confirm text does not turn vertical, overlap, or overflow.
 8. Disable **Keep widget on top** and confirm normal windows can cover the widget while the widget remains draggable.
 9. Hide the widget and show it once; confirm the placement matches **Reset position**.
 10. Quit and relaunch the app; confirm the connected account state is restored.

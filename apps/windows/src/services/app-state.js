@@ -26,7 +26,8 @@ class ReadyCheckState {
     this.isRefreshing = false;
     this.status = "notConnected";
     this.quota = buildUnavailableQuota();
-    this.quotaHistory = this.historyStore ? this.historyStore.load() : [];
+    this.owner = null;
+    this.quotaHistory = [];
     this.lastSupplementalRefreshAt = null;
     this.supplementalRefreshIntervalMs = 15 * 60 * 1000;
   }
@@ -51,8 +52,7 @@ class ReadyCheckState {
 
   async reloadConnectionStatus() {
     if (!this.tokenStore) {
-      this.connected = false;
-      this.accountEmail = null;
+      this.applyToken(null);
       this.status = "notConnected";
       return this.snapshot();
     }
@@ -62,8 +62,7 @@ class ReadyCheckState {
       this.applyToken(token);
       this.status = token ? "connected" : "notConnected";
     } catch (_error) {
-      this.connected = false;
-      this.accountEmail = null;
+      this.applyToken(null);
       this.status = "tokenStorageUnavailable";
     }
 
@@ -109,8 +108,7 @@ class ReadyCheckState {
       await this.tokenStore.removeToken();
     }
     this.oauthSession = null;
-    this.connected = false;
-    this.accountEmail = null;
+    this.applyToken(null);
     this.status = "notConnected";
     this.quota = buildUnavailableQuota();
     return this.snapshot();
@@ -125,8 +123,8 @@ class ReadyCheckState {
       return this.snapshot();
     }
 
-    this.lastRefreshAt = new Date().toISOString();
     await this.reloadConnectionStatus();
+    this.lastRefreshAt = new Date().toISOString();
     if (this.connected) {
       await this.refreshConnectedQuota(
         new Date(this.lastRefreshAt),
@@ -140,6 +138,15 @@ class ReadyCheckState {
   }
 
   applyToken(token) {
+    const identity = token && (token.accountID || accountIDFromToken(token.accessToken) || token.email);
+    const owner = identity ? require("node:crypto").createHash("sha256").update(identity).digest("hex") : null;
+    if (owner !== this.owner) {
+      this.owner = owner;
+      this.quota = buildUnavailableQuota();
+      this.lastRefreshAt = this.lastSupplementalRefreshAt = null;
+      this.historyStore?.setAccount(owner);
+      this.quotaHistory = owner && this.historyStore ? this.historyStore.load() : [];
+    }
     this.connected = Boolean(token);
     this.accountEmail = token ? token.email || null : null;
   }
@@ -167,7 +174,9 @@ class ReadyCheckState {
       return;
     }
 
+    let owner = this.owner;
     let token = await this.tokenStore.loadToken();
+    if (owner!==this.owner) return;
     if (!token) {
       this.status = "notConnected";
       this.quota = buildUnavailableQuota();
@@ -177,8 +186,12 @@ class ReadyCheckState {
     if (new Date(token.expiresAt).getTime() <= refreshedAt.getTime()) {
       try {
         token = await this.oauthClient.refreshToken(token.refreshToken);
+        if (owner!==this.owner) return;
         await this.tokenStore.saveToken(token);
+        if (owner!==this.owner) return;
         this.applyToken(token);
+        owner = this.owner;
+        this.lastRefreshAt = refreshedAt.toISOString();
       } catch (_error) {
         this.status = "tokenRefreshFailed";
         this.quota = buildUnavailableQuota();
@@ -193,10 +206,11 @@ class ReadyCheckState {
     const officialQuota = shouldRefreshSupplemental
       ? await this.fetchOfficialQuota(token, refreshedAt)
       : null;
+    if (owner!==this.owner) return;
     if (officialQuota) {
       this.status = "available";
       this.quota = preserveManualResetDetails(officialQuota, this.quota, refreshedAt);
-      if (this.historyStore) {
+      if (this.historyStore && this.owner) {
         this.quotaHistory = this.historyStore.record(this.quota, refreshedAt);
       }
       return;
@@ -222,6 +236,7 @@ class ReadyCheckState {
       const resetCreditDetails = shouldRefreshSupplemental
         ? await this.fetchResetCreditDetails(token.accessToken, accountID)
         : { manualResetCount: null, manualResetExpirations: [] };
+      if (owner!==this.owner) return;
       const manualResetExpirations = resetCreditDetails.manualResetExpirations.length > 0
         ? resetCreditDetails.manualResetExpirations
         : resetDetails.manualResetExpirations;
@@ -238,10 +253,11 @@ class ReadyCheckState {
         tokenUsage: null,
         windows
       }, this.quota, refreshedAt);
-      if (this.historyStore) {
+      if (this.historyStore && this.owner) {
         this.quotaHistory = this.historyStore.record(this.quota, refreshedAt);
       }
     } catch (error) {
+      if (owner!==this.owner) return;
       this.status = statusForUsageError(error);
       this.quota = buildUnavailableQuota();
     }

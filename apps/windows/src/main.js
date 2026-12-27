@@ -12,6 +12,20 @@ const { EncryptedTokenStore } = require("./services/token-store");
 const { CodexUsageClient } = require("./services/usage-client");
 const { CodexAppServerClient, CodexAppServerRateLimitMonitor } = require("./services/codex-app-server");
 
+const {Connections} = require("./services/connections");
+const {CapsuleWindow} = require("./capsule-window");
+const {ReadingAlerts} = require("./services/reading-alerts");
+const model = require("./capsule-model");
+let connections, capsule, readingAlerts;
+function checkAlerts(id) {
+  const snapshot = snapshotWithReminderHistory();
+  const rows = model.rows(snapshot,Date.now(),true).filter(row=>row.id===id);
+  readingAlerts.check(rows,snapshot.prefs,readyState.owner,async event=>{
+    const delivered = await deliverReminderNotifications([event],snapshot.prefs.language);
+    return delivered.length>0;
+  }).then(broadcastState).catch(()=>{});
+}
+let quitting = false;
 let mainWindow = null;
 let widgetWindow = null;
 let tray = null;
@@ -32,18 +46,19 @@ const WIDGET_BOUNDS = {
 
 function createMainWindow() {
   mainWindow = new BrowserWindow({
-    width: 880,
+    width: 980,
     height: 680,
-    minWidth: 800,
+    minWidth: 850,
     minHeight: 580,
     title: "ReadyCheck",
     show: false,
-    backgroundColor: "#111827",
+    autoHideMenuBar:true,
+    backgroundColor: "#212121",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: true
     }
   });
 
@@ -74,23 +89,35 @@ function createWidgetWindow() {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: true
     }
   });
 
+  capsule = new CapsuleWindow(widgetWindow, position => {
+    readyState.updatePrefs(prefsStore.save({...readyState.prefs,position}));
+  });
   widgetWindow.loadFile(path.join(__dirname, "widget.html"));
   widgetWindow.once("ready-to-show", () => {
+    capsule.sync(snapshotWithReminderHistory());
+    if (capsule.active) return;
     placeWidgetNearBottomRight();
     if (readyState.prefs.widgetVisible) {
       widgetWindow.showInactive();
     }
   });
+  widgetWindow.on("close",event=>{
+    if (quitting) return;
+    event.preventDefault();
+    updatePrefs({widgetVisible:false});
+  });
   widgetWindow.on("closed", () => {
     widgetWindow = null;
+    capsule = null;
   });
 }
 
 function placeWidgetNearBottomRight() {
+  if (capsule?.active) return capsule.handle("reset");
   if (!widgetWindow) {
     return;
   }
@@ -183,7 +210,9 @@ function showMainWindow() {
 
 function broadcastState() {
   const snapshot = snapshotWithReminderHistory();
-  for (const window of BrowserWindow.getAllWindows()) {
+  capsule?.sync(snapshot);
+  for (const window of [mainWindow,widgetWindow]) {
+    if (!window || window.isDestroyed()) continue;
     window.webContents.send("readycheck:state", snapshot);
   }
   if (tray) {
@@ -192,13 +221,18 @@ function broadcastState() {
 }
 
 function snapshotWithReminderHistory() {
+  const records = [...readingAlerts.history,...(reminderStore ? reminderStore.history() : [])];
   return {
     ...readyState.snapshot(),
-    reminderHistory: reminderStore ? reminderStore.history() : []
+    loginItem: isWindows && app.getLoginItemSettings().openAtLogin,
+    services: connections.data,
+    enabled: connections.enabled,
+    reminderHistory: records.sort((a,b)=>new Date(b.lastAttemptAt)-new Date(a.lastAttemptAt)).slice(0,50)
   };
 }
 
 function updatePrefs(partial) {
+  if (isWindows && typeof partial.loginItem==="boolean") app.setLoginItemSettings({openAtLogin:partial.loginItem});
   const previousPrefs = readyState.prefs;
   const prefs = prefsStore.save({ ...readyState.prefs, ...partial });
   readyState.updatePrefs(prefs);
@@ -213,7 +247,7 @@ function updatePrefs(partial) {
       widgetWindow.setVisibleOnAllWorkspaces(false);
     }
 
-    if (!previousPrefs.widgetVisible && prefs.widgetVisible) {
+    if (prefs.widgetDisplayMode === "detailed" && !previousPrefs.widgetVisible && prefs.widgetVisible) {
       resizeWidgetForMode(prefs.widgetDisplayMode);
       placeWidgetNearBottomRight();
       widgetWindow.showInactive();
@@ -227,9 +261,19 @@ function updatePrefs(partial) {
 }
 
 async function refreshQuota(options = {}) {
+  if (!options.eventOnly) connections.refresh();
+  if (readyState.isRefreshing) return snapshotWithReminderHistory();
   readyState.isRefreshing = true;
   broadcastState();
-  let snapshot = await readyState.refresh(options);
+  let snapshot;
+  try {
+    snapshot = await readyState.refresh(options);
+  } catch {
+    readyState.isRefreshing = false;
+    readyState.status = "usageUnavailable";
+    broadcastState();
+    return readyState.snapshot();
+  }
   if (snapshot.status === "available" && reminderStore) {
     snapshot = readyState.preserveKnownManualResetExpirations(
       reminderStore.knownManualResetExpirations()
@@ -237,6 +281,7 @@ async function refreshQuota(options = {}) {
     const reminderBatch = reminderStore.prepare(snapshot.quota);
     const deliveredEvents = await deliverReminderNotifications(reminderBatch.events, snapshot.prefs.language);
     reminderStore.commit(reminderBatch, deliveredEvents);
+    checkAlerts("codex");
   }
   broadcastState();
   return readyState.snapshot();
@@ -306,6 +351,14 @@ async function deliverTestNotification(language) {
 
 function reminderCopy(event, language) {
   const isEnglish = language === "en";
+  if (["balance","low","recovered"].includes(event.type)) {
+    const title = {
+      balance:isEnglish?"DeepSeek balance low":"DeepSeek 余额不足",
+      low:isEnglish?"Codex quota low":"Codex 额度即将用完",
+      recovered:isEnglish?"Codex quota recovered":"Codex 额度已恢复"
+    }[event.type];
+    return {title, body:event.unit+" · "+event.value};
+  }
   if (event.type === "manualResetExpiring") {
     const expiresAt = new Intl.DateTimeFormat(isEnglish ? "en-US" : "zh-CN", {
       dateStyle: "medium",
@@ -366,6 +419,7 @@ function startOAuthCallbackServer() {
         broadcastState();
         response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         response.end(buildOAuthResultPage("ReadyCheck 授权完成，可以回到应用。"));
+        refreshQuota({forceSupplemental:true}).catch(()=>{});
       } catch (error) {
         readyState.status = "authorizationFailed";
         broadcastState();
@@ -431,11 +485,19 @@ function scheduleRateLimitEventRefresh() {
       scheduleRateLimitEventRefresh();
       return;
     }
-    refreshQuota({ forceSupplemental: true }).catch(() => {});
+    refreshQuota({ forceSupplemental: true, eventOnly:true }).catch(() => {});
   }, 350);
 }
 
 function registerIpc() {
+  ipcMain.on("readycheck:capsule", (event,action)=>{
+    if (event.sender === widgetWindow?.webContents) capsule.handle(action);
+  });
+  ipcMain.handle("readycheck:service", async (event,id,action,value)=>{
+    if (event.sender !== mainWindow?.webContents) return;
+    await connections.act(id,action,value);
+    updatePrefs({museEnabled:connections.enabled.muse,claudeEnabled:connections.enabled.claude});
+  });
   ipcMain.handle("readycheck:get-state", () => snapshotWithReminderHistory());
   ipcMain.handle("readycheck:refresh", () => refreshQuota({ forceSupplemental: true }));
   ipcMain.handle("readycheck:begin-oauth", () => beginOAuth());
@@ -467,11 +529,25 @@ app.whenReady().then(async () => {
     appServerClient: new CodexAppServerClient(),
     historyStore: new QuotaHistoryStore(userDataPath)
   });
+  readingAlerts = new ReadingAlerts(userDataPath);
+  connections = new Connections(userDataPath,readyState.prefs,(id,reset)=>{
+    if (reset) {
+      readingAlerts.clearBalance();
+      updatePrefs({balanceLimits:{}});
+    }
+    if (id==="deepseek") checkAlerts(id);
+    broadcastState();
+  });
   registerIpc();
   await readyState.reloadConnectionStatus();
   createMainWindow();
   createWidgetWindow();
   createTray();
+  if (connections.enabled.muse) connections.openMuse(false);
+  const {screen} = require("electron");
+  for (const event of ["display-removed","display-metrics-changed"]) {
+    screen.on(event,()=>capsule?.active ? capsule.sync(snapshotWithReminderHistory()) : clampWidgetToWorkArea());
+  }
   scheduleRefresh();
   rateLimitMonitor = new CodexAppServerRateLimitMonitor();
   rateLimitMonitor.start(scheduleRateLimitEventRefresh);
@@ -483,12 +559,15 @@ app.on("window-all-closed", () => {
 });
 
 app.on("before-quit", () => {
+  quitting = true;
   if (refreshTimer) {
     clearInterval(refreshTimer);
   }
   if (rateLimitEventTimer) {
     clearTimeout(rateLimitEventTimer);
   }
+  connections?.closeMuse();
+  connections?.stopSession();
   rateLimitMonitor?.stop();
   stopOAuthCallbackServer();
 });

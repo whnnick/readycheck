@@ -6,41 +6,71 @@
     <title>ReadyCheck Windows</title>
     <link rel="stylesheet" href="./styles.css">
   </head>
-  <body data-surface="main">
+  <body data-surface="main" data-page="overview">
+    <nav id="side">
+      <strong><img src="./readycheck.png" alt="">ReadyCheck</strong>
+      <button data-page="overview" aria-current="page">总览</button>
+      <button data-page="usage">用量</button>
+      <button data-page="notifications">通知记录</button>
+      <button data-page="settings">设置</button>
+      <small>Windows · 0.8.1-dev.1</small>
+    </nav>
     <main class="app-shell">
       <section class="hero glass">
-        <div class="app-icon">✓</div>
+
         <div>
-          <h1>ReadyCheck</h1>
+          <h1>总览</h1>
           <p data-i18n="subtitle">Codex 配额状态与刷新控制。</p>
         </div>
+        <button id="refreshButton" class="primary">刷新</button>
         <span class="status-pill" id="connectionStatus">未连接</span>
       </section>
 
       <section class="toolbar glass">
-        <button id="refreshButton" class="primary">刷新</button>
         <button id="releaseButton">检查更新</button>
         <label class="switch-row">
           <input type="checkbox" id="widgetVisible">
-          <span>显示 widget</span>
+          <span>显示桌面组件</span>
         </label>
         <label class="switch-row">
           <input type="checkbox" id="widgetAlwaysOnTop">
-          <span>置顶 widget</span>
+          <span>组件置顶</span>
         </label>
         <label class="select-row">
-          <span>Widget 样式</span>
+          <span>组件样式</span>
           <select id="widgetDisplayMode">
-            <option value="minimal">极简</option>
+            <option value="capsule">气泡</option>
             <option value="detailed">详细</option>
           </select>
         </label>
         <button id="resetWidgetButton">重置位置</button>
       </section>
 
+      <section class="glass panel" id="connections">
+        <h2>连接与快捷显示</h2>
+        <div id="serviceList"></div>
+        <div class="quick-options">
+          <label>Codex <select id="period"><option>5h</option><option>7d</option></select></label>
+          <label><input type="checkbox" id="loginItem">开机启动</label>
+          <details id="alerts"><summary>低额与恢复提醒</summary>
+            <form id="alertForm">
+              <label>Codex % <input type="number" min="0" max="100" name="lowPercent" placeholder="关闭"></label>
+              <label>DeepSeek CNY <input type="number" name="CNY" min="0" step=".01" placeholder="关闭"></label>
+              <label>USD <input type="number" name="USD" min="0" step=".01" placeholder="关闭"></label>
+              <button>保存</button>
+            </form>
+          </details>
+        </div>
+        <p class="muted" id="serviceHint"></p>
+        <form id="keyForm" hidden>
+          <input type="password" autocomplete="off" required maxlength="512" placeholder="DeepSeek API Key" aria-label="DeepSeek API Key">
+          <button class="primary" type="submit">保存并验证</button>
+          <button type="button">取消</button>
+        </form>
+      </section>
       <section class="quota-card glass">
         <div class="section-heading">
-          <h2>额度</h2>
+          <h2>Codex · 账户与权益</h2>
           <span id="lastRefresh">尚未刷新</span>
         </div>
         <div id="quotaContent"></div>
@@ -88,7 +118,7 @@
 
       <section class="settings-grid">
         <article class="glass panel">
-          <h2>账号</h2>
+          <h2>Codex</h2>
           <div class="account-row">
             <p id="accountText">未连接</p>
             <div>
@@ -120,6 +150,8 @@
       <p class="muted" id="notificationHistoryDisclaimer">“Windows 已显示”表示 Electron 收到系统 show 事件；横幅停留时间仍取决于 Windows 通知设置。</p>
       <div id="notificationHistoryDialogList" class="notification-history-dialog-list"></div>
     </dialog>
+    <script src="./capsule-model.js"></script>
+    <script src="./capsule.js"></script>
     <script src="./renderer.js"></script>
   </body>
 </html>
