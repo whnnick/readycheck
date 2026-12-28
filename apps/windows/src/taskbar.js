@@ -5,12 +5,16 @@ const {createInterface}=require("node:readline");
 const {rows}=require("./capsule-model");
 
 // UI Automation supplies physical screen coordinates. Electron positions windows in DIPs.
+function validRanges(ranges){
+  return Array.isArray(ranges)&&ranges.length>0&&ranges.every(pair=>
+    Array.isArray(pair)&&pair.length===2&&pair.every(Number.isFinite)&&pair[1]>pair[0]);
+}
+
 function slot({bounds,workArea,scaleFactor},ranges,width){
   const y=workArea.y+workArea.height, height=bounds.y+bounds.height-y;
-  if(height<32||height>100||!ranges?.length||!width)return null;
+  if(height<32||height>100||!width||!validRanges(ranges))return null;
   let start=bounds.x+8;
   for(const [a,b] of [...ranges,[bounds.width*scaleFactor,bounds.width*scaleFactor]].sort((a,b)=>a[0]-b[0])){
-    if(!Number.isFinite(a)||!Number.isFinite(b)||b<a)return null;
     if(Math.floor(a/scaleFactor)-8-start>=width)return {x:start,y,width,height};
     start=Math.max(start,Math.ceil(b/scaleFactor)+8);
   }
@@ -20,6 +24,7 @@ function slot({bounds,workArea,scaleFactor},ranges,width){
 // Read only the shell's button rectangles. No process injection or changes to Explorer.
 const probe=String.raw`
 $ErrorActionPreference='Stop'
+Add-Type -AssemblyName WindowsBase
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 $element=[System.Windows.Automation.AutomationElement]
@@ -28,12 +33,14 @@ $filter=[System.Windows.Automation.PropertyCondition]::new($element::ClassNamePr
 while ($true) {
   try {
     $bar=$element::RootElement.FindFirst($scope::Children,$filter)
+    $rect=$bar.Current.BoundingRectangle
     $items=$bar.FindAll($scope::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
     $ranges=@()
     foreach ($it in $items) {
       $v=$it.Current
       $r=$v.BoundingRectangle
       if ($v.IsOffscreen -or $r.Width -le 0 -or $r.Height -le 0) {continue}
+      if ($r.Bottom -le $rect.Top -or $r.Top -ge $rect.Bottom -or $r.Right -le $rect.Left -or $r.Left -ge $rect.Right) {continue}
       if ($v.ControlType.ProgrammaticName -match 'Button|ListItem|Edit|MenuItem|Text|Image|CheckBox' -or $v.ClassName -match 'TrayNotifyWnd|SystemTray|TaskListButton|WidgetsButton|StartButton') {
         $ranges+=,@([int]$r.Left,[int]$r.Right)
       }
@@ -57,31 +64,46 @@ class Taskbar {
       return;
     }
     if(!this.child){
-      const exe=path.join(process.env.SystemRoot,"System32","WindowsPowerShell","v1.0","powershell.exe");
-      const child=this.child=spawn(exe,["-NoProfile","-NonInteractive","-Command",probe],
-        {windowsHide:true,stdio:["ignore","pipe","ignore"]});
-      const lost=()=>{
-        if(this.child!==child)return;
-        this.ranges=[];
-        this.layout();
-      };
-      child.on("error",lost).on("close",lost);
-      createInterface({input:child.stdout}).on("line",line=>{
-        if(this.child!==child)return;
-        clearTimeout(this.timeout);
-        this.timeout=setTimeout(lost,6000);
-        try{this.ranges=JSON.parse(line);}catch{this.ranges=[];}
-        this.layout();
-      });
+      clearTimeout(this.retry);
+      this.startProbe();
     }
     this.layout();
+  }
+  startProbe(){
+    const exe=path.join(process.env.SystemRoot,"System32","WindowsPowerShell","v1.0","powershell.exe");
+    const child=this.child=spawn(exe,["-NoProfile","-NonInteractive","-Command",probe],
+      {windowsHide:true,stdio:["ignore","pipe","ignore"]});
+    const lost=()=>{
+      if(this.child!==child)return;
+      this.child=null;
+      clearTimeout(this.timeout);
+      child.kill();
+      this.ranges=[];
+      this.received=true;
+      this.layout();
+      this.retry=setTimeout(()=>{
+        if(this.width&&!this.child)this.startProbe();
+      },5000);
+    };
+    this.timeout=setTimeout(lost,15000);
+    child.on("error",lost).on("close",lost);
+    createInterface({input:child.stdout}).on("line",line=>{
+      if(this.child!==child)return;
+      clearTimeout(this.timeout);
+      this.timeout=setTimeout(lost,6000);
+      this.received=true;
+      try{this.ranges=JSON.parse(line);}catch{this.ranges=[];}
+      this.layout();
+    });
   }
   layout(){
     const {screen}=require("electron");
     const area=screen.getPrimaryDisplay();
     const loc=slot(area,this.ranges,this.width);
-    const blocked=!loc && !!this.width;
-    if(blocked!==this.blocked){this.blocked=blocked;this.changed();}
+    const height=area.bounds.y+area.bounds.height-area.workArea.y-area.workArea.height;
+    const reason=loc ? null : height<32 || height>100 ? "position" :
+      !this.received ? "checking" : !validRanges(this.ranges) ? "probe" : "space";
+    if(reason!==this.reason){this.reason=reason;this.changed();}
     if(!loc){
       if(this.expanded)this.win.webContents.send("readycheck:layout",{bottom:true,collapse:true});
       this.expanded=false;
@@ -108,13 +130,16 @@ class Taskbar {
     if(this.width)this.layout();
   }
   stop(){
+    this.width=0;
+    clearTimeout(this.retry);
     const child=this.child;
     this.child=null;
     child?.kill();
     clearTimeout(this.timeout);
     this.ranges=[];
     this.expanded=false;
-    this.blocked=false;
+    this.received=false;
+    this.reason=null;
     if(!this.win.isDestroyed())this.win.hide();
   }
 }

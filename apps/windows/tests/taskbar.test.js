@@ -10,3 +10,74 @@ assert.equal(slot({...display,workArea:display.bounds},occupied,200),null);
 assert.equal(slot(display,[[0,1900],[1880,2160]],200),null);
 assert.equal(slot(display,[[0,500],[1700,2160]],200).x,342);
 console.log("Taskbar gap and scaling checks passed");
+
+// Exercise the real controller with an isolated probe and window, including Explorer restarts.
+const {EventEmitter}=require("node:events");
+const {PassThrough}=require("node:stream");
+const children=[];
+const {normalizePrefs}=require("../src/services/prefs-store");
+const electron=require.resolve("electron");
+require.cache[electron]={loaded:true,exports:{screen:{getPrimaryDisplay:()=>display}}};
+const processes=require("node:child_process");
+const original=processes.spawn;
+processes.spawn=()=>{
+  const child=Object.assign(new EventEmitter(),{stdout:new PassThrough(),kill(){this.killed=true;}});
+  children.push(child);
+  return child;
+};
+delete require.cache[require.resolve("../src/taskbar")];
+const {Taskbar}=require("../src/taskbar");
+processes.spawn=original;
+process.env.SystemRoot ||= "C:\\Windows";
+const win={webContents:{send(){},isLoadingMainFrame:()=>false},setBounds(b){this.bounds=b;},
+  setShape(){},isDestroyed:()=>false,isVisible(){return this.visible;},
+  showInactive(){this.visible=true;},hide(){this.visible=false;}};
+const bar=new Taskbar(win,()=>{});
+const state={prefs:normalizePrefs({widgetVisible:false,taskbarVisible:true}),connected:true,quota:{windows:[]}};
+const report=(child,data)=>child.stdout.write(JSON.stringify(data)+"\n");
+const {mock}=require("node:test");
+mock.timers.enable({apis:["setTimeout"]});
+try {
+  bar.sync(state);
+  assert.equal(bar.reason,"checking");
+  report(children[0],occupied);
+  assert(win.visible);
+  children[0].emit("close",1);
+  assert(!win.visible);
+  assert(!bar.child,"exited probes must not prevent subsequent attempts");
+  assert.equal(bar.reason,"probe");
+  mock.timers.tick(5000);
+  assert.equal(children.length,2);
+  report(children[1],occupied);
+  assert(win.visible);
+  assert.equal(win.bounds.width,76);
+  report(children[1],[[0,2160]]);
+  assert.equal(bar.reason,"space");
+  report(children[1],[]);
+  assert.equal(bar.reason,"probe");
+  report(children[1],[null]);
+  assert(!win.visible);
+  report(children[1],occupied);
+  assert(win.visible);
+  bar.sync({...state,snoozed:true});
+  assert(!win.visible && children[1].killed);
+  bar.sync({...state,connected:false});
+  assert.equal(children.length,2);
+  bar.sync({...state,prefs:{...state.prefs,hiddenServices:["codex"]}});
+  assert.equal(children.length,2);
+  bar.sync(state);
+  mock.timers.tick(15000);
+  assert(children[2].killed);
+  mock.timers.tick(5000);
+  report(children[3],occupied);
+  mock.timers.tick(6000);
+  assert(!win.visible && children[3].killed);
+  mock.timers.tick(5000);
+  report(children[4],occupied);
+  assert(win.visible);
+  bar.sync({...state,prefs:{...state.prefs,taskbarVisible:false}});
+  assert(!win.visible && children[4].killed);
+  mock.timers.tick(30000);
+  assert.equal(children.length,5);
+} finally {bar.stop();mock.timers.reset();}
+console.log("Taskbar restart, startup timeout, stale probe and visibility checks passed");

@@ -91,8 +91,11 @@ final class BubbleWindowControllerTests: XCTestCase {
             XCTAssertEqual(savedFrame.midX, panel.frame.midX, accuracy: pixel)
             XCTAssertEqual(savedFrame.midY, panel.frame.midY, accuracy: pixel)
             XCTAssertEqual(savedFrame.size, panel.frame.size)
-            controller.restoreFromNotch(model: host.rootView.model, at: CGPoint(x: screen.frame.maxX + 100, y: screen.frame.maxY + 100))
-            XCTAssertTrue(screen.visibleFrame.contains(panel.frame))
+            let desktop = NSScreen.screens.reduce(CGRect.null) { $0.union($1.frame) }
+            let pointer = NSEvent.mouseLocation
+            let fallback = NSScreen.screens.first { $0.frame.contains(pointer) } ?? screen
+            controller.restoreFromNotch(model: host.rootView.model, at: CGPoint(x: desktop.maxX + 100, y: desktop.maxY + 100))
+            XCTAssertTrue(fallback.visibleFrame.contains(panel.frame))
         }
     }
 

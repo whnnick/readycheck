@@ -53,6 +53,13 @@ app.whenReady().then(async()=>{
   await capture("collapsed");
   assert.equal(await run('document.querySelectorAll(".dual").length'),1);
   const inspect=code=>main.webContents.executeJavaScript(code);
+  const note=patch=>inspect("render({...currentState,prefs:{...currentState.prefs,taskbarVisible:true},..."+JSON.stringify(patch)+"});byID('taskbarNote').hidden?'':byID('taskbarNote').textContent");
+  assert.match(await note({taskbarReason:"probe"}),/重试|Retrying/);
+  assert.match(await note({taskbarReason:"space"}),/空位不足|No room/);
+  assert.match(await note({taskbarReason:"position"}),/自动隐藏|auto-hide/);
+  assert.match(await note({snoozed:true}),/全屏|fullscreen/);
+  assert.equal(await note({snoozed:false,taskbarReason:null}),"");
+  await inspect('render({...currentState,prefs:{...currentState.prefs,taskbarVisible:false}})');
   assert.equal(await inspect('go({page:"overview",id:"deepseek"});byID("insight").innerText.includes("6.72") && document.querySelector(".quota-card").hidden'),true);
   assert.equal(await inspect('go({page:"alerts"});byID("alerts").open && byID("alertOptions").querySelectorAll("input").length'),6);
   assert.equal(await inspect('go({page:"overview",id:"codex"});document.querySelector(".quota-card").hidden'),false);

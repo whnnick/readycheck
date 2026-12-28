@@ -305,6 +305,7 @@ function broadcastState() {
     else if(!widgetWindow.isVisible()&&!widgetWindow.webContents.isLoadingMainFrame())widgetWindow.showInactive();
   }
   taskbar?.sync(snapshot);
+  snapshot.taskbarReason=taskbar?.reason;
   for (const window of [mainWindow,widgetWindow,taskbar?.win]) {
     if (!window || window.isDestroyed()) continue;
     window.webContents.send("readycheck:state", snapshot);
@@ -330,7 +331,7 @@ function snapshotWithReminderHistory() {
   return {
     ...readyState.snapshot(),
     loginItem: atLogin(),
-    taskbarBlocked: taskbar?.blocked,
+    taskbarReason: taskbar?.reason,
     automation: automation.view(readyState.resetAccount),
     updateNotice,snoozed:Boolean(snoozeTimer)||fullscreen&&readyState.prefs.hideFullscreen,
     services: connections.data,

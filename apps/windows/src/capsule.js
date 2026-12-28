@@ -56,8 +56,16 @@ function renderConnections(state) {
   document.querySelector("#loginItem").checked=state.loginItem;
   document.querySelector("#taskbarVisible").checked=state.prefs.taskbarVisible;
   const notice=document.querySelector("#taskbarNote");
-  notice.hidden=!state.taskbarBlocked;
-  notice.textContent=local("暂未检测到任务栏空位，组件已隐藏。","No free taskbar space detected. Strip hidden.");
+  const reason=state.snoozed ? "paused" : !capsuleModel.rows(state).length ? "empty" : state.taskbarReason;
+  notice.hidden=!state.prefs.taskbarVisible || !reason;
+  notice.textContent={
+    paused:local("全屏或稍后显示期间，横条暂时隐藏。","Paused during fullscreen or snooze."),
+    empty:local("请在总览中连接并勾选至少一个服务。","Connect and select at least one service in Overview."),
+    position:local("请检查主屏底部任务栏是否可见，自动隐藏时无法放置横条。","Keep the primary taskbar visible at the bottom and turn off auto-hide."),
+    checking:local("正在检测任务栏空位…","Checking taskbar space…"),
+    probe:local("暂时无法读取任务栏布局，正在自动重试。","Taskbar layout unavailable. Retrying automatically."),
+    space:local("任务栏空位不足，可减少勾选的服务。","No room on the taskbar. Try selecting fewer services.")
+  }[reason]||"";
   const limits=document.querySelector("#alertForm");
   if (!limits.matches(":focus-within")) {
     const threshold=limits.elements.lowPercent;

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.5 - 2026-12-29
+
+- The Windows taskbar strip retries after a stalled or exited layout probe. Settings explains why the strip is hidden.
+- Mac keeps the 0.8.4 credential service and preferences with a version update only. [QA](docs/versions/0.8.5/QA.md)
+
+## 0.8.5-dev.1 - 2026-12-29
+
+- The Windows taskbar strip retries after a stalled or exited layout probe. Settings explains why the strip is hidden. [0.8.5-dev.1](docs/versions/0.8.5/QA.md)
+
 ## 0.8.4 - 2026-12-28
 
 - Windows waits for Muse to load before asking for sign-in. Mac uses a stable signed credential service to reduce repeated prompts after updates. [Release notes](docs/versions/0.8.4/RELEASE_NOTES.md)

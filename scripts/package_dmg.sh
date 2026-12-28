@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-VERSION="0.8.4"
+VERSION="0.8.5"
 node "$REPO_ROOT/scripts/check_parity.cjs"
 
 if [[ "${REPO_ROOT}" == */.worktrees/* ]]; then
