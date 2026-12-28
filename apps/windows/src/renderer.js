@@ -129,6 +129,7 @@ function render(state) {
       : "ReadyCheck 运行时每分钟自动刷新，也可手动刷新。刷新只读取用量。";
   }
 
+  if(!isWidget)dashboard(state);
   renderQuota(state);
   renderRecoveryActions(state);
   renderUsageDashboard(state);
@@ -140,7 +141,8 @@ function renderNotificationHistory(state) {
     return;
   }
   const isEnglish = state.prefs.language === "en";
-  const records = Array.isArray(state.reminderHistory) ? state.reminderHistory : [];
+  const kind=byID("historyFilter").value;
+  const records=kind==="legacy"?state.legacyHistory||[]:(state.reminderHistory||[]).filter(r=>!kind||r.kind===kind);
   elements.notificationHistoryTitle.textContent = isEnglish ? "Notification history" : "通知记录";
   elements.notificationHistorySubtitle.textContent = isEnglish
     ? "Local delivery records for quota and Credit alerts."
@@ -165,6 +167,7 @@ function notificationHistoryMarkup(records, isEnglish) {
   return records.map((record) => {
     const status = notificationHistoryStatus(record.status, isEnglish);
     const alertTitles = {
+      resetCheck:isEnglish?"Reset credit check":"重置卡检查",
       low:isEnglish?"Codex quota low":"Codex 低额度",
       recovered:isEnglish?"Codex quota recovered":"Codex 额度已恢复",
       balance:isEnglish?"DeepSeek balance low":"DeepSeek 低余额"
@@ -192,6 +195,7 @@ function notificationHistoryMarkup(records, isEnglish) {
 }
 
 function notificationHistoryStatus(status, isEnglish) {
+  if(status==="withdrawn")return {icon:"✓",label:isEnglish?"Withdrawn":"已撤回"};
   if (status === "delivered") {
     return { icon: "✓", label: isEnglish ? "Shown by Windows" : "Windows 已显示" };
   }
@@ -216,7 +220,7 @@ function renderQuota(state) {
   const mode = state.prefs.widgetDisplayMode;
   const details = state.quota;
   const rows = [];
-  if(isWidget && mode==="detailed"){
+  if(isWidget && ["detailed","compact"].includes(mode)){
     const services=capsuleModel.rows(state);
     for(const row of services.filter(r=>r.id!=="codex")){
       const summary=row.items.map(i=>escapeHTML(i.value+" "+(i.unit==="pts"?local("积分","pts"):i.unit))+
@@ -229,6 +233,7 @@ function renderQuota(state) {
     }
     rows.push("<h3>Codex</h3>");
   }
+  const otherServices=isWidget?rows.splice(0,Math.max(0,rows.length-1)):[];
   const visibleWindows = details.windows;
   const firstLimitStateWindowID = visibleWindows.find((window) => limitStateText(window.limitStateCode))?.id || null;
 
@@ -245,7 +250,9 @@ function renderQuota(state) {
   }
 
   for (const window of visibleWindows) {
-    const ratio = typeof window.remainingRatio === "number" ? window.remainingRatio : null;
+    const expired=window.resetAt&&Date.parse(window.resetAt)<=Date.now();
+    const stale=state.lastRefreshAt&&Date.now()-Date.parse(state.lastRefreshAt)>=300000;
+    const ratio = !expired&&!stale&&Number.isFinite(window.remainingRatio) ? window.remainingRatio : null;
     const percent = ratio === null ? "—" : `${Math.round(ratio * 100)}%`;
     const progress = ratio === null ? 0 : Math.min(Math.max(ratio, 0), 1) * 100;
     const serverWarning = window.id === firstLimitStateWindowID ? limitStateText(window.limitStateCode) : null;
@@ -273,7 +280,7 @@ function renderQuota(state) {
     rows.push(`<p class="muted">${local("当前额度窗口暂不可用。","Quota windows unavailable.")}</p>`);
   }
 
-  elements.quotaContent.innerHTML = rows.join("");
+  elements.quotaContent.innerHTML = rows.concat(otherServices).join("");
 }
 
 function codexCreditsText(details) {
@@ -326,12 +333,17 @@ function renderRecoveryActions(state) {
   elements.quotaUpdateButton.hidden = action !== "checkForUpdates";
 }
 
+let showLocal=false;
+const switchUsage=document.querySelector("#switchUsage");
+switchUsage?.addEventListener("click",()=>{showLocal=!showLocal;renderUsageDashboard(currentState);});
 function renderUsageDashboard(state) {
   if (!elements.usageDashboard) {
     return;
   }
 
-  if (state.quota && state.quota.tokenUsage) {
+  switchUsage.hidden=!state.quota?.tokenUsage;
+  switchUsage.textContent=showLocal?"Token":local("额度消耗","Quota usage");
+  if (!showLocal && state.quota?.tokenUsage) {
     renderOfficialTokenUsage(state.quota.tokenUsage);
     return;
   }
@@ -382,7 +394,7 @@ function renderUsageDashboard(state) {
   const chartMaximum = usageChartMaximum(bars.map((bar) => bar.consumedPercent));
   const chartStart = bars[0] ? bars[0].start : cutoff;
   const chartEnd = bars.at(-1) ? bars.at(-1).end : now;
-  const metricCards = availableSeries.slice(0, 2).map((item) => (
+  const metricCards = availableSeries.map((item) => (
     usageMetric(usageWindowLabel(item), item, cutoff)
   )).join("");
   elements.usageDashboard.innerHTML = `
@@ -390,7 +402,7 @@ function renderUsageDashboard(state) {
       ${metricCards}
       <div class="usage-metric data-status"><span>${local("数据状态","Data status")}</span><strong>${local("最近记录","Latest reading")} ${formatHistoryTime(latest.timestamp)}</strong><small>${local("成功刷新后按 1 分钟采样","One sample per minute")}</small></div>
     </div>
-    ${selectedPoints.length < 2 ? `
+    ${!bars.some(b=>b.consumedPercent!==null) ? `
       <div class="usage-empty">
         <strong>${local("正在积累使用记录","Collecting usage data")}</strong>
         <p>${local("完成两次成功刷新后，这里会展示检测到的额度消耗。","Consumption appears after two successful readings.")}</p>
@@ -459,19 +471,22 @@ function renderOfficialTokenUsage(tokenUsage) {
 
   const buckets = (tokenUsage.dailyBuckets || [])
     .map((bucket) => ({
-      timestamp: new Date(`${bucket.startDate}T00:00:00`).getTime(),
+      timestamp: new Date(`${bucket.startDate}T00:00:00Z`).getTime(),
       date: bucket.startDate,
       tokens: Number(bucket.tokens)
     }))
     .filter((bucket) => Number.isFinite(bucket.timestamp) && Number.isFinite(bucket.tokens))
     .sort((left, right) => left.timestamp - right.timestamp)
-    .slice(-usageRangeDays);
+    .filter(bucket=>bucket.timestamp>=new Date().setUTCHours(0,0,0,0)-(usageRangeDays-1)*86400000 && bucket.timestamp<=Date.now());
   const summary = tokenUsage.summary || {};
   const contextKey = `official:${usageRangeDays}`;
   const shouldAnimateChart = !usageChartHasAnimated;
   const shouldFadeChart = usageChartHasAnimated && usageChartContextKey !== contextKey;
 
   elements.usageDashboard.innerHTML = `
+    <p>${capsuleModel.comparisons(tokenUsage.dailyBuckets||[]).map(([a,b],i)=>
+      (i?local("近 7 个完整日 / 前 7 日","Last 7 full days / prior 7"):local("今日至今 / 昨日","Today so far / yesterday"))+" UTC · "+
+      [a,b].map(n=>n==null?"—":formatNumber(n)).join(" / ")+(a!=null&&b>0?" ("+((a/b-1)*100).toFixed(1)+"%)":"")).join("　")}</p>
     <div class="usage-metrics official-token-metrics">
       ${tokenMetric(local("累计 Token","Total tokens"), compactNumber(summary.lifetimeTokens))}
       ${tokenMetric(local("单日峰值","Daily peak"), compactNumber(summary.peakDailyTokens))}
@@ -551,12 +566,12 @@ function formatNumber(value) {
 }
 
 function formatTokenDate(timestamp) {
-  return new Date(timestamp).toLocaleDateString([], { month: "numeric", day: "numeric" });
+  return new Date(timestamp).toLocaleDateString([], { timeZone:"UTC", month: "numeric", day: "numeric" });
 }
 
 function historySeries(samples) {
   const grouped = new Map();
-  for (const sample of samples) {
+  for (const [index,sample] of samples.entries()) {
     for (const value of sample.values || []) {
       const key = value.windowID;
       if (!grouped.has(key)) {
@@ -567,7 +582,7 @@ function historySeries(samples) {
           points: []
         });
       }
-      grouped.get(key).points.push({ timestamp: new Date(sample.recordedAt).getTime(), ratio: value.remainingRatio });
+      grouped.get(key).points.push({ index,resetAt:value.resetAt,timestamp: new Date(sample.recordedAt).getTime(), ratio: value.remainingRatio });
     }
   }
   return [...grouped.values()];
@@ -577,16 +592,14 @@ function consumedPercent(series, start) {
   if (!series || series.points.length < 2) {
     return null;
   }
-  let consumed = 0;
+  let consumed = null;
   for (let index = 1; index < series.points.length; index += 1) {
     const previous = series.points[index - 1];
     const current = series.points[index];
-    if (current.timestamp < start || current.timestamp - previous.timestamp > MAX_USAGE_ATTRIBUTABLE_GAP_MS) {
-      continue;
-    }
-    consumed += Math.max(0, previous.ratio - current.ratio);
+    const delta=capsuleModel.decrease(previous,current,start,Date.now(),MAX_USAGE_ATTRIBUTABLE_GAP_MS);
+    if(delta!==null)consumed=(consumed??0)+delta;
   }
-  return Math.round(consumed * 100);
+  return consumed===null?null:Number((consumed*100).toFixed(2));
 }
 
 function usageMetric(label, series, cutoff) {
@@ -595,7 +608,7 @@ function usageMetric(label, series, cutoff) {
   const consumed = consumedPercent(series, cutoff);
   const selected = series && series.windowID === usageWindowID ? " selected" : "";
   const unavailable = series ? "" : " unavailable";
-  return `<button class="usage-metric selectable${selected}${unavailable}" data-usage-window="${series ? series.windowID : ""}" ${series ? "" : "disabled"}>
+  return `<button class="usage-metric selectable${selected}${unavailable}" data-usage-window="${series ? escapeHTML(series.windowID) : ""}" ${series ? "" : "disabled"}>
     <span>${label}${selected ? local(" · 当前查看"," · Selected") : ""}</span>
     <strong>${consumed === null ? local("记录中","Collecting data") : `${consumed}${local(" 个百分点消耗"," pp consumed")}`}</strong>
     <small>${local("当前剩余 ","Remaining ")}<b class="${remaining !== null && remaining < 25 ? "critical-text" : ""}">${remaining === null ? "--" : `${remaining}%`}</b></small>
@@ -617,16 +630,17 @@ function usageBars(points, start, end, bucketSize) {
   const bars = Array.from({ length: count }, (_, index) => ({
     start: start + index * bucketSize,
     end: Math.min(start + (index + 1) * bucketSize, end),
-    consumedPercent: 0
+    consumedPercent: null
   }));
   for (let index = 1; index < points.length; index += 1) {
     const previous = points[index - 1];
     const current = points[index];
-    if (current.timestamp < start || current.timestamp > end || current.timestamp - previous.timestamp > MAX_USAGE_ATTRIBUTABLE_GAP_MS) {
+    const delta=capsuleModel.decrease(previous,current,start,Math.min(Date.now(),end),MAX_USAGE_ATTRIBUTABLE_GAP_MS);
+    if(delta===null){
       continue;
     }
     const bucketIndex = Math.min(bars.length - 1, Math.max(0, Math.floor((current.timestamp - start) / bucketSize)));
-    bars[bucketIndex].consumedPercent += Math.max(0, previous.ratio - current.ratio) * 100;
+    bars[bucketIndex].consumedPercent=(bars[bucketIndex].consumedPercent??0)+delta*100;
   }
   return bars;
 }
@@ -648,6 +662,7 @@ function usageChart(bars, start, end, animation) {
   const barWidth = 12;
   const columns = bars.map((bar, index) => {
     const value = bar.consumedPercent;
+    if(value===null)return "";
     const barHeight = (value / maximum) * plotHeight;
     const x = padding.left + (index + 0.5) * (plotWidth / bars.length) - barWidth / 2;
     const y = padding.top + plotHeight - barHeight;
@@ -795,7 +810,7 @@ function oauthStatusText(state) {
   if (state.connected) {
     return local("Codex 已连接。刷新只读取用量数据，不调用模型。","Connected. Refresh reads usage without running a model.");
   }
-  return local("Windows 预览版通过 Codex OAuth 授权，token 使用 Electron safeStorage 加密保存。刷新只读取用量数据，不调用模型。","Codex uses OAuth and encrypted local storage. Refresh only reads usage.");
+  return local("通过 Codex OAuth 授权，token 使用 Electron safeStorage 加密保存。刷新只读取用量数据，不调用模型。","Codex uses OAuth and encrypted local storage. Refresh only reads usage.");
 }
 
 async function updatePrefs(partial) {
@@ -814,7 +829,7 @@ function wireEvents() {
     });
   }
   if (elements.releaseButton) {
-    elements.releaseButton.addEventListener("click", () => window.readyCheck.openReleasePage());
+    elements.releaseButton.addEventListener("click", () => window.readyCheck.update("check"));
   }
   if (elements.connectButton) {
     elements.connectButton.addEventListener("click", () => window.readyCheck.beginOAuth());
@@ -823,7 +838,7 @@ function wireEvents() {
     elements.quotaRetryButton.addEventListener("click", () => window.readyCheck.refresh());
     elements.quotaReconnectButton.addEventListener("click", () => window.readyCheck.beginOAuth());
     elements.quotaConnectButton.addEventListener("click", () => window.readyCheck.beginOAuth());
-    elements.quotaUpdateButton.addEventListener("click", () => window.readyCheck.openReleasePage());
+    elements.quotaUpdateButton.addEventListener("click", () => window.readyCheck.update("check"));
   }
   for (const button of elements.usageRangeButtons || []) {
     button.addEventListener("click", () => {

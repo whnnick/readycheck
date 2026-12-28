@@ -376,6 +376,9 @@ final class ReadyCheckAppModel {
             WidgetDisplayModePreference.set(widgetDisplayMode)
         }
     }
+    var capsulePeriod: CapsulePeriod = .automatic {
+        didSet { widgetVisibilityDefaults.set(capsulePeriod.rawValue, forKey: "ReadyCheck.capsulePeriod.v1") }
+    }
     var notchQuotaSelection = NotchQuotaSelection.value() {
         didSet { notchQuotaSelection.persist(windows: snapshots.first { $0.providerId == "codex-oauth" }?.windows ?? []) }
     }
@@ -569,6 +572,7 @@ final class ReadyCheckAppModel {
         self.resetCreditClient = resetCreditClient
         self.tripo = TripoConnection(defaults:widgetVisibilityDefaults)
         self.widgetVisibilityDefaults = widgetVisibilityDefaults
+        self.capsulePeriod = CapsulePeriod(rawValue: widgetVisibilityDefaults.string(forKey: "ReadyCheck.capsulePeriod.v1") ?? "") ?? .automatic
         self.showClaudeInCapsule = !widgetVisibilityDefaults.bool(forKey: "ReadyCheck.hideClaudeInCapsule")
         self.quickDisplaySelection = Set(widgetVisibilityDefaults.stringArray(forKey: Self.quickDisplaySelectionKey)?
             .compactMap(ServiceSettingsTarget.init(rawValue:)) ?? ServiceSettingsTarget.allCases)

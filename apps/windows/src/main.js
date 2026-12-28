@@ -25,13 +25,26 @@ function atLogin(){
 }
 function checkAlerts(id) {
   const snapshot = snapshotWithReminderHistory();
+  const owner=readyState.owner;
   const rows = model.rows(snapshot,Date.now(),true).filter(row=>row.id===id);
   readingAlerts.check(rows,snapshot.prefs,readyState.owner,async event=>{
+    if(id==="codex"&&owner!==readyState.owner)return false;
     const delivered = await deliverReminderNotifications([event],snapshot.prefs.language);
     return delivered.length>0;
   }).then(broadcastState).catch(()=>{});
 }
-let automation;
+let automation,checkWarning,refreshing=false,queuedRefresh;
+const warnings=new Map();
+async function observeCheck(status){
+  const owner=readyState.owner;
+  await checkWarning.observe(owner,status,async reason=>{
+    const events=await deliverReminderNotifications([{type:"resetCheck",unit:reason,owner}],readyState.prefs.language);
+    return events.length>0;
+  },key=>{
+    warnings.get(key)?.close();
+    warnings.delete(key);
+  });
+}
 let quitting = false;
 let mainWindow = null;
 let widgetWindow = null;
@@ -109,10 +122,15 @@ function createWidgetWindow() {
   widgetWindow.once("ready-to-show", () => {
     capsule.sync(snapshotWithReminderHistory());
     if (capsule.active) return;
-    placeWidgetNearBottomRight();
-    if (readyState.prefs.widgetVisible) {
+    restoreDetailed();
+    if (readyState.prefs.widgetVisible&&!snapshotWithReminderHistory().snoozed) {
       widgetWindow.showInactive();
     }
+  });
+  widgetWindow.on("moved",()=>{
+    if(!["compact","detailed"].includes(readyState.prefs.widgetDisplayMode)||capsule.active)return;
+    const [x,y]=widgetWindow.getPosition();
+    readyState.updatePrefs(prefsStore.save({...readyState.prefs,detailedPosition:{x,y}}));
   });
   widgetWindow.on("close",event=>{
     if (quitting) return;
@@ -125,8 +143,14 @@ function createWidgetWindow() {
   });
 }
 
+function restoreDetailed(){
+  const pos=readyState.prefs.detailedPosition;
+  if(!pos)return placeWidgetNearBottomRight();
+  widgetWindow.setPosition(pos.x,pos.y);
+  clampWidgetToWorkArea();
+}
 function placeWidgetNearBottomRight() {
-  if (capsule?.active) return capsule.handle("reset");
+  if (capsule?.active&&["capsule","solo"].includes(readyState.prefs.widgetDisplayMode)) return capsule.handle("reset");
   if (!widgetWindow) {
     return;
   }
@@ -193,11 +217,41 @@ function createTaskbar(){
   win.loadFile(path.join(__dirname,"widget.html"),{query:{placement:"bottom"}});
 }
 
+let updateNotice,checking,watcher,fullscreen=false;
+async function checkVersion(manual=false){
+  if(checking)return;
+  checking=true;
+  try{
+    const tag=await require("./services/updates").check(net.fetch,require("../package.json").version);
+    updateNotice=manual?tag||"current":tag!==readyState.prefs.skippedVersion?tag:null;
+  }catch{if(manual)updateNotice="error";}
+  finally{checking=false;broadcastState();}
+}
+function navigate(page,id){
+  showMainWindow();
+  const web=mainWindow.webContents;
+  const send=()=>web.send("readycheck:navigate",{page,id});
+  if(web.isLoadingMainFrame())web.once("did-finish-load",send);else send();
+}
+function scheduleSnooze(){
+  clearTimeout(snoozeTimer);
+  const delay=readyState.prefs.snoozeUntil-Date.now();
+  snoozeTimer=delay>0?setTimeout(()=>updatePrefs({snoozeUntil:0}),delay):null;
+}
+function snoozeMenu(en){
+  return {label:en?"Snooze":"稍后显示",submenu:[15,30,60].map(m=>({
+    label:m+(en?" min":" 分钟"),click:()=>updatePrefs({snoozeUntil:Date.now()+m*60000})
+  }))};
+}
+const recoveries=new Map();
 let snoozeTimer;
 function capsuleMenu(){
   const en=readyState.prefs.language==="en";
   Menu.buildFromTemplate([
     {label:en?"Open ReadyCheck":"打开主窗口",click:showMainWindow},
+    {label:en?"Widget style":"组件样式",submenu:[["capsule",en?"Aggregate capsule":"聚合胶囊"],["solo",en?"Floating widget":"悬浮胶囊"],
+      ["compact",en?"Compact card":"精简卡片"],["detailed",en?"Detailed card":"详细卡片"]].map(([mode,label])=>({
+      label,type:"radio",checked:readyState.prefs.widgetDisplayMode===mode,click:()=>updatePrefs({widgetDisplayMode:mode})}))},
     {label:en?"Quick Display":"快捷显示",submenu:Object.entries(model.names).map(([id,label])=>({
       label,type:"checkbox",checked:!readyState.prefs.hiddenServices.includes(id),
       click:item=>{
@@ -207,16 +261,7 @@ function capsuleMenu(){
       }
     }))},
     {label:en?"Reset position":"重置位置",click:placeWidgetNearBottomRight},
-    {label:en?"Snooze for 15 minutes":"稍后显示（15 分钟）",click:()=>{
-      clearTimeout(snoozeTimer);
-      widgetWindow.hide();
-      snoozeTimer=setTimeout(()=>{
-        snoozeTimer=null;
-        if(readyState.prefs.widgetVisible)widgetWindow.showInactive();
-        broadcastState();
-      },900000);
-      broadcastState();
-    }},
+    snoozeMenu(en),
     {label:en?"Hide widget":"隐藏组件",click:()=>updatePrefs({widgetVisible:false})}
   ]).popup({window:widgetWindow});
 }
@@ -224,6 +269,10 @@ function buildTrayMenu() {
   const en=readyState.prefs.language==="en";
   return Menu.buildFromTemplate([
     { label: "ReadyCheck", enabled: false },
+    ...model.rows(snapshotWithReminderHistory()).map(row=>({label:row.name+"   "+row.value+" "+row.unit,click:()=>navigate("overview",row.id)})),
+    ...[["notifications",en?"Notifications":"通知记录"],["settings",en?"Settings":"设置"],["about",en?"About":"关于"]]
+      .map(([page,label])=>({label,click:()=>navigate(page)})),
+    snoozeMenu(en),
     { type: "separator" },
     { label: (en?"Open":"打开"), click: () => showMainWindow() },
     { label: (en?"Refresh":"刷新"), click: () => refreshQuota({ forceSupplemental: true }) },
@@ -251,6 +300,10 @@ function showMainWindow() {
 function broadcastState() {
   const snapshot = snapshotWithReminderHistory();
   capsule?.sync(snapshot);
+  if(widgetWindow&&!capsule.active){
+    if(snapshot.snoozed||!snapshot.prefs.widgetVisible)widgetWindow.hide();
+    else if(!widgetWindow.isVisible()&&!widgetWindow.webContents.isLoadingMainFrame())widgetWindow.showInactive();
+  }
   taskbar?.sync(snapshot);
   for (const window of [mainWindow,widgetWindow,taskbar?.win]) {
     if (!window || window.isDestroyed()) continue;
@@ -262,15 +315,27 @@ function broadcastState() {
 }
 
 function snapshotWithReminderHistory() {
-  const records = [...readingAlerts.history,...(reminderStore ? reminderStore.history() : [])];
+  for(const [unit,entry] of recoveries){
+    if(entry.owner!==readyState.owner||!readyState.prefs.recovery){
+      entry.notification.close();
+      recoveries.delete(unit);
+    }
+  }
+  reminderStore?.selectAccount(readyState.owner);
+  const records = [
+    ...checkWarning.history(readyState.owner),
+    ...readingAlerts.history.filter(r=>r.kind==="balance"||r.owner===readyState.owner),
+    ...(reminderStore && readyState.owner ? reminderStore.history() : [])
+  ];
   return {
     ...readyState.snapshot(),
     loginItem: atLogin(),
     taskbarBlocked: taskbar?.blocked,
     automation: automation.view(readyState.resetAccount),
-    snoozed:Boolean(snoozeTimer),
+    updateNotice,snoozed:Boolean(snoozeTimer)||fullscreen&&readyState.prefs.hideFullscreen,
     services: connections.data,
     enabled: connections.enabled,
+    legacyHistory:readyState.owner?[...reminderStore.legacyHistory(),...readingAlerts.history.filter(r=>r.kind!=="balance"&&!r.owner)]:[],
     reminderHistory: records.sort((a,b)=>new Date(b.lastAttemptAt)-new Date(a.lastAttemptAt)).slice(0,50)
   };
 }
@@ -279,14 +344,16 @@ function updatePrefs(partial) {
   if (isWindows && typeof partial.loginItem==="boolean") {
     app.setLoginItemSettings({openAtLogin:partial.loginItem,path:process.execPath,args:loginArgs});
   }
-  if(snoozeTimer && Object.hasOwn(partial,"widgetVisible")){
+  if(Object.hasOwn(partial,"widgetVisible")){
+    partial.snoozeUntil=0;
     clearTimeout(snoozeTimer);
     snoozeTimer=null;
-    if(partial.widgetVisible&&readyState.prefs.widgetDisplayMode==="detailed")widgetWindow.showInactive();
+
   }
   const previousPrefs = readyState.prefs;
-  const prefs = prefsStore.save({ ...readyState.prefs, ...partial });
+  const prefs = prefsStore.save({ ...readyState.prefs, ...partial,customCLI:connections.customCLI });
   readyState.updatePrefs(prefs);
+  scheduleSnooze();
 
   if (widgetWindow) {
     if (previousPrefs.widgetDisplayMode !== prefs.widgetDisplayMode) {
@@ -298,9 +365,9 @@ function updatePrefs(partial) {
       widgetWindow.setVisibleOnAllWorkspaces(false);
     }
 
-    if (prefs.widgetDisplayMode === "detailed" && !snoozeTimer && (previousPrefs.widgetDisplayMode!==prefs.widgetDisplayMode || !previousPrefs.widgetVisible && prefs.widgetVisible) && prefs.widgetVisible) {
+    if (["compact","detailed"].includes(prefs.widgetDisplayMode) && !snoozeTimer && (previousPrefs.widgetDisplayMode!==prefs.widgetDisplayMode || !previousPrefs.widgetVisible && prefs.widgetVisible) && prefs.widgetVisible) {
       resizeWidgetForMode(prefs.widgetDisplayMode);
-      placeWidgetNearBottomRight();
+      restoreDetailed();
       widgetWindow.showInactive();
     } else if (previousPrefs.widgetVisible && !prefs.widgetVisible) {
       widgetWindow.hide();
@@ -311,7 +378,21 @@ function updatePrefs(partial) {
   return snapshotWithReminderHistory();
 }
 
-async function refreshQuota(options = {}) {
+async function refreshQuota(options = {}){
+  if(refreshing){
+    if(options.forceSupplemental)queuedRefresh={forceSupplemental:true,eventOnly:!!options.eventOnly&&(queuedRefresh?.eventOnly??true)};
+    return snapshotWithReminderHistory();
+  }
+  refreshing=true;
+  try{return await performRefresh(options);}
+  finally{
+    refreshing=false;
+    const next=queuedRefresh;
+    queuedRefresh=null;
+    if(next&&!quitting)queueMicrotask(()=>refreshQuota(next).catch(()=>{}));
+  }
+}
+async function performRefresh(options) {
   if (!options.eventOnly) connections.refresh();
   if (readyState.isRefreshing) return snapshotWithReminderHistory();
   readyState.isRefreshing = true;
@@ -325,18 +406,33 @@ async function refreshQuota(options = {}) {
     broadcastState();
     return readyState.snapshot();
   }
+  if(snapshot.status!=="available"&&!options.eventOnly&&automation.view(readyState.resetAccount).enabled)
+    await observeCheck("unavailable");
   if (snapshot.status === "available" && reminderStore) {
+    reminderStore.selectAccount(readyState.owner);
     snapshot = readyState.preserveKnownManualResetExpirations(
       reminderStore.knownManualResetExpirations()
     );
-    const account=readyState.resetAccount;
-    const reminderBatch = reminderStore.prepare(snapshot.quota);
-    const deliveredEvents = await deliverReminderNotifications(reminderBatch.events, snapshot.prefs.language);
-    if (account !== readyState.resetAccount) return readyState.snapshot();
+    const account=readyState.resetAccount,owner=readyState.owner;
+    const reminderBatch = reminderStore.prepare(snapshot.quota,new Date(),snapshot.prefs.expiryEnabled?snapshot.prefs.expiryHours:[]);
+    const deliveredEvents = await deliverReminderNotifications(reminderBatch.events, snapshot.prefs.language,owner);
+    if (account !== readyState.resetAccount||owner!==readyState.owner) return readyState.snapshot();
     reminderStore.commit(reminderBatch, deliveredEvents);
+    for(const item of model.rows(snapshot,Date.now(),true).find(r=>r.id==="codex")?.items||[]){
+      if(Number.isFinite(item.ratio)&&item.ratio<recoveries.get(item.unit)?.ratio-1e-6){
+        recoveries.get(item.unit).notification.close();recoveries.delete(item.unit);
+        const record=readingAlerts.history.find(r=>r.owner===readyState.owner&&r.kind==="recovered"&&r.unit===item.unit&&r.status==="delivered");
+        if(record){record.status="withdrawn";readingAlerts.save();}
+      }
+    }
     checkAlerts("codex");
     if (!options.eventOnly && automation.view(account).enabled) {
-      const success=await automation.tick(account,()=>!quitting&&readyState.resetAccount===account);
+      const success=await automation.tick(account,()=>!quitting&&readyState.resetAccount===account,async()=>{
+        const token=await readyState.tokenStore.loadToken();
+        return token && {...token,account:token.accountID||require("./services/oauth").accountIDFromToken(token.accessToken)};
+      });
+      const autoStatus=automation.view(account).status;
+      if(account===readyState.resetAccount)await observeCheck(autoStatus);
       if(success && account===readyState.resetAccount){
         if(Notification.isSupported()) new Notification({title:"ReadyCheck",body:snapshot.prefs.language==="en"?"Codex reset credit redeemed":"Codex 重置卡已使用"}).show();
         scheduleRateLimitEventRefresh();
@@ -347,13 +443,15 @@ async function refreshQuota(options = {}) {
   return readyState.snapshot();
 }
 
-async function deliverReminderNotifications(events, language) {
+async function deliverReminderNotifications(events, language,owner) {
   if (!Notification.isSupported()) {
     return [];
   }
 
   const deliveredEvents = [];
   for (const event of events) {
+    if(owner&&owner!==readyState.owner)break;
+    if(event.type==="manualResetExpiring"&&(!readyState.prefs.expiryEnabled||!readyState.prefs.expiryHours.includes(event.leadHours)))continue;
     const delivered = await new Promise((resolve) => {
       const notification = new Notification(reminderCopy(event, language));
       let settled = false;
@@ -364,7 +462,9 @@ async function deliverReminderNotifications(events, language) {
         settled = true;
         resolve(value);
       };
-      notification.on("click", () => showMainWindow());
+      notification.on("click", () => navigate(event.type==="resetCheck"?"settings":"notifications"));
+      if(event.type==="resetCheck")warnings.set(event.owner,notification);
+      if(event.type==="recovered")recoveries.set(event.unit,{notification,ratio:event.ratio,owner:readyState.owner});
       notification.once("show", () => finish(true));
       notification.once("failed", () => finish(false));
       try {
@@ -396,7 +496,9 @@ async function deliverTestNotification(language) {
       settled = true;
       resolve(value);
     };
-    notification.on("click", () => showMainWindow());
+    notification.on("click", () => navigate(event.type==="resetCheck"?"settings":"notifications"));
+      if(event.type==="resetCheck")warnings.set(event.owner,notification);
+      if(event.type==="recovered")recoveries.set(event.unit,{notification,ratio:event.ratio,owner:readyState.owner});
     notification.once("show", () => finish(true));
     notification.once("failed", () => finish(false));
     try {
@@ -411,6 +513,8 @@ async function deliverTestNotification(language) {
 
 function reminderCopy(event, language) {
   const isEnglish = language === "en";
+  if(event.type==="resetCheck")return {title:"ReadyCheck · Codex",body:isEnglish?
+    "Check reset credit status in Settings.":"请在设置中核对重置卡执行状态。"};
   if (["balance","low","recovered"].includes(event.type)) {
     const title = {
       balance:isEnglish?"DeepSeek balance low":"DeepSeek 余额不足",
@@ -434,7 +538,7 @@ function reminderCopy(event, language) {
 }
 
 async function beginOAuth() {
-  await startOAuthCallbackServer();
+  await startOAuthCallbackServer().catch(()=>{});
   try {
     const { authorizationURL, snapshot } = readyState.beginOAuth();
     broadcastState();
@@ -448,9 +552,9 @@ async function beginOAuth() {
 
 async function disconnectAccount() {
   const snapshot = await readyState.disconnect();
-  if (reminderStore) {
-    reminderStore.clearKnownManualResetExpirations();
-  }
+  for(const entry of recoveries.values())entry.notification.close();
+  recoveries.clear();
+  stopOAuthCallbackServer();
   broadcastState();
   return snapshot;
 }
@@ -470,12 +574,7 @@ function startOAuthCallbackServer() {
       }
 
       try {
-        const previousAccountEmail = readyState.accountEmail;
         await readyState.completeOAuth(requestURL.toString());
-        if (reminderStore
-          && normalizedEmail(previousAccountEmail) !== normalizedEmail(readyState.accountEmail)) {
-          reminderStore.clearKnownManualResetExpirations();
-        }
         broadcastState();
         response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         response.end(buildOAuthResultPage(readyState.prefs.language==="en"?"Authorization complete. Return to ReadyCheck.":"ReadyCheck 授权完成，可以回到应用。"));
@@ -519,10 +618,6 @@ function escapeHTML(value) {
     .replace(/'/g, "&#39;");
 }
 
-function normalizedEmail(value) {
-  const normalized = String(value || "").trim().toLowerCase();
-  return normalized || null;
-}
 
 function scheduleRefresh() {
   if (refreshTimer) {
@@ -550,35 +645,62 @@ function scheduleRateLimitEventRefresh() {
 }
 
 function registerIpc() {
+  ipcMain.handle("readycheck:oauth-result",async(event,url)=>{
+    if(event.sender!==mainWindow?.webContents||!readyState.oauthSession)return false;
+    if(url===null){
+      readyState.oauthSession=null;
+      readyState.status=readyState.connected?"connected":"notConnected";
+      stopOAuthCallbackServer();broadcastState();return true;
+    }
+    try{
+      const target=new URL(url);
+      if(target.origin!=="http://localhost:1455"||target.pathname!=="/auth/callback")return false;
+      await readyState.completeOAuth(target.href);
+      stopOAuthCallbackServer();broadcastState();
+      refreshQuota({forceSupplemental:true}).catch(()=>{});
+      return true;
+    }catch{return false;}
+  });
+  ipcMain.handle("readycheck:update",(_event,action)=>{
+    if(action==="check")return checkVersion(true);
+    if(action==="skip"&&updateNotice?.startsWith("v"))updatePrefs({skippedVersion:updateNotice});
+    updateNotice=null;broadcastState();
+  });
+  ipcMain.handle("readycheck:billing",()=>shell.openExternal("https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform"));
+
   ipcMain.on("readycheck:capsule", (event,action)=>{
     if(event.sender===taskbar?.win.webContents)return taskbar.handle(action);
     if (event.sender === widgetWindow?.webContents) action==="menu"?capsuleMenu():capsule.handle(action);
   });
   ipcMain.handle("readycheck:service", async (event,id,action,value)=>{
+    if(action==="refresh"&&[widgetWindow?.webContents,taskbar?.win.webContents].includes(event.sender))
+      return connections.act(id,action);
     if (event.sender !== mainWindow?.webContents) return;
     await connections.act(id,action,value);
-    updatePrefs({tripoEnabled:connections.enabled.tripo,museEnabled:connections.enabled.muse,claudeEnabled:connections.enabled.claude});
+    updatePrefs({customCLI:connections.customCLI,tripoEnabled:connections.enabled.tripo,museEnabled:connections.enabled.muse,claudeEnabled:connections.enabled.claude});
   });
   ipcMain.handle("readycheck:auto-reset", async (event,on)=>{
     const account=readyState.resetAccount;
     if(!account||event.sender!==mainWindow?.webContents||typeof on!=="boolean")return;
+    let oauth=false;
     if(on){
       const en=readyState.prefs.language==="en";
       const answer=await require("electron").dialog.showMessageBox(mainWindow,{
-        type:"warning",buttons:en?["Cancel","Enable"]:["取消","开启"],defaultId:0,cancelId:0,
+        type:"warning",buttons:en?["Cancel","Local CLI","ReadyCheck OAuth"]:["取消","本机 CLI","ReadyCheck OAuth"],defaultId:0,cancelId:0,
         message:en?"Allow automatic use of expiring reset credits?":"允许自动使用即将到期的重置卡？",
         detail:en?"ReadyCheck can spend a real reset credit in its last hour on the current Codex account, even if quota remains. This cannot be undone.":"ReadyCheck 会在当前 Codex 账号的重置卡到期前一小时内自动用卡，即使尚有额度。操作无法撤销。"
       });
-      if(answer.response!==1||readyState.resetAccount!==account)return;
+      if(![1,2].includes(answer.response)||readyState.resetAccount!==account)return;
+      oauth=answer.response===2;
     }
-    try{automation.enable(account,on);}finally{broadcastState();}
+    try{automation.enable(account,on,oauth);if(!on)await observeCheck("off");}finally{broadcastState();}
   });
   ipcMain.handle("readycheck:get-state", () => snapshotWithReminderHistory());
   ipcMain.handle("readycheck:refresh", () => refreshQuota({ forceSupplemental: true }));
   ipcMain.handle("readycheck:begin-oauth", () => beginOAuth());
   ipcMain.handle("readycheck:disconnect", () => disconnectAccount());
   ipcMain.handle("readycheck:update-prefs", (_event, partial) => updatePrefs(partial));
-  ipcMain.handle("readycheck:show-main-window", () => showMainWindow());
+  ipcMain.handle("readycheck:show-main-window", (_event,page,id) => navigate(page||"overview",id));
   ipcMain.handle("readycheck:reset-widget-position", () => placeWidgetNearBottomRight());
   ipcMain.handle("readycheck:test-notification", () => deliverTestNotification(readyState.prefs.language));
   ipcMain.handle("readycheck:open-notification-settings", () => {
@@ -607,6 +729,7 @@ else app.whenReady().then(async () => {
     appServerClient: new CodexAppServerClient(),
     historyStore: new QuotaHistoryStore(userDataPath)
   });
+  checkWarning=new (require("./services/check-warning").CheckWarning)(userDataPath);
   readingAlerts = new ReadingAlerts(userDataPath);
   automation=new (require("./services/automation").Automation)(userDataPath);
   connections = new Connections(userDataPath,readyState.prefs,(id,reset)=>{
@@ -614,12 +737,13 @@ else app.whenReady().then(async () => {
       readingAlerts.clearBalance();
       updatePrefs({balanceLimits:{}});
     }
-    if (id==="deepseek") checkAlerts(id);
+    if (id==="deepseek"&&!connections.data[id]?.error) checkAlerts(id);
     broadcastState();
   });
   registerIpc();
   await readyState.reloadConnectionStatus();
   if(!isWindows || !process.argv.includes(loginArgs[0])) createMainWindow();
+  scheduleSnooze();
   createWidgetWindow();
   if(isWindows) createTaskbar();
   createTray();
@@ -629,6 +753,14 @@ else app.whenReady().then(async () => {
     screen.on(event,()=>capsule?.active ? capsule.sync(snapshotWithReminderHistory()) : clampWidgetToWorkArea());
   }
   scheduleRefresh();
+  if(isWindows){
+    watcher=require("./fullscreen").monitor(value=>{
+      if(!quitting&&fullscreen!==value){fullscreen=value;broadcastState();}
+    });
+    if(readyState.prefs.autoUpdates)checkVersion();
+    setInterval(()=>{if(readyState.prefs.autoUpdates)checkVersion();},86400000);
+  }
+  require("electron").powerMonitor.on("resume",()=>refreshQuota({forceSupplemental:true}).catch(()=>{}));
   rateLimitMonitor = new CodexAppServerRateLimitMonitor();
   rateLimitMonitor.start(scheduleRateLimitEventRefresh);
   refreshQuota({ forceSupplemental: true }).catch(() => {});
@@ -640,6 +772,7 @@ app.on("window-all-closed", () => {
 
 app.on("before-quit", () => {
   quitting = true;
+  watcher?.kill();
   if (refreshTimer) {
     clearInterval(refreshTimer);
   }

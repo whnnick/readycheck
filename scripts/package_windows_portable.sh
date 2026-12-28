@@ -18,6 +18,7 @@ if [[ -n "${READYCHECK_NODE_BIN:-}" ]]; then
   export PATH="$(dirname "$READYCHECK_NODE_BIN"):$PATH"
 fi
 
+node "$ROOT_DIR/scripts/check_parity.cjs"
 NODE_SUPPORTED="$(node -p 'const [major, minor] = process.versions.node.split(".").map(Number); (major > 22 || (major === 22 && minor >= 12)) && major <= 24')"
 if [[ "$NODE_SUPPORTED" != true ]]; then
   echo "Windows packaging requires Node.js 22.12–24 (tested with 24); found $(node --version)." >&2

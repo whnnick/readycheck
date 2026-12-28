@@ -51,14 +51,19 @@ async function verify() {
   const sent = [];
   const notify = async e=>{sent.push(e.type);return true;};
   const test = ratio=>values.check([
-    {id:"codex",items:[{unit:"5h",ratio}]},
+    {id:"codex",items:[{unit:"5h",ratio,resetAt:"2029-01-01T00:00:00Z"}]},
     {id:"deepseek",items:[{unit:"CNY",value:"2.25"}]}
   ],{lowPercent:10,balanceLimits:{CNY:3}},app.owner,notify);
   await test(.08);
+  assert.deepEqual(sent,["balance"]);
+  await test(.2);
   await test(.07);
+  await test(.2);
+  await test(.07);
+  await test(0);
   await test(.95);
-  assert.deepEqual(sent,["low","balance","recovered"]);
-  assert.equal(new ReadingAlerts(dir).history.length,3);
+  assert.deepEqual(sent,["balance","recovered","low","recovered","recovered"]);
+  assert.equal(new ReadingAlerts(dir).history.length,5);
   state.connected=true;
   state.prefs.codexPeriod="7d";
   assert.equal(rows(state,now)[0].value,"70%");

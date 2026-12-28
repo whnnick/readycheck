@@ -168,7 +168,7 @@ async function main() {
   assert.equal(refreshed.quota.windows[0].labelKey, "quota.window.codex.5h");
   assert.equal(refreshed.quota.windows[0].remainingRatio, 0.8);
 
-  let fallbackUsageCalled = false;
+  let primaryUsageCalled = false;
   const officialState = new ReadyCheckState(
     {
       language: "zh-CN",
@@ -182,7 +182,7 @@ async function main() {
       appServerClient: {
         async readAccountSnapshot() {
           return {
-            email: "USER@example.com",
+            accountID:"account-123", email: "USER@example.com",
             planName: "plus",
             rateLimits: [{
               limitID: "codex",
@@ -220,14 +220,14 @@ async function main() {
       },
       usageClient: {
         async fetchUsage() {
-          fallbackUsageCalled = true;
-          throw new Error("fallback must not run");
+          primaryUsageCalled = true;
+          throw new Error("simulate network failure");
         }
       }
     }
   );
   const official = await officialState.refresh();
-  assert.equal(fallbackUsageCalled, false);
+  assert.equal(primaryUsageCalled, true);
   assert.equal(official.status, "available");
   assert.equal(official.quota.windows.length, 2);
   assert.equal(official.quota.windows[0].labelKey, "quota.window.codex.5h");
@@ -249,7 +249,7 @@ async function main() {
         async readAccountSnapshots() {
           return [
             {
-              email: "user@example.com",
+              accountID:"account-123", email: "user@example.com",
               planName: "plus",
               rateLimits: [{
                 limitID: "codex",
@@ -265,7 +265,7 @@ async function main() {
               tokenUsage: null
             },
             {
-              email: "other@example.com",
+              accountID:"another", email: "user@example.com",
               planName: "plus",
               rateLimits: [],
               manualResetCount: 2,
@@ -273,7 +273,7 @@ async function main() {
               tokenUsage: null
             },
             {
-              email: "USER@example.com",
+              accountID:"account-123", email: "USER@example.com",
               planName: "plus",
               rateLimits: [],
               manualResetCount: 1,

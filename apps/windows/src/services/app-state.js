@@ -37,6 +37,7 @@ class ReadyCheckState {
       prefs: this.prefs,
       connected: this.connected,
       accountEmail: this.accountEmail,
+      authorizing:Boolean(this.oauthSession), lastAttemptAt:this.lastAttemptAt,
       lastRefreshAt: this.lastRefreshAt,
       isRefreshing: this.isRefreshing,
       status: this.status,
@@ -60,7 +61,7 @@ class ReadyCheckState {
     try {
       const token = await this.tokenStore.loadToken();
       this.applyToken(token);
-      this.status = token ? "connected" : "notConnected";
+      this.status = this.oauthSession?"authorizing":token ? "connected" : "notConnected";
     } catch (_error) {
       this.applyToken(null);
       this.status = "tokenStorageUnavailable";
@@ -95,7 +96,13 @@ class ReadyCheckState {
       throw new Error("OAuth session is not active.");
     }
 
-    const token = await completeOAuthCallback(callbackURL, this.oauthSession, this.oauthClient);
+    const session=this.oauthSession;
+    if(this.exchanging)throw Error("Busy");
+    this.exchanging=true;
+    let token;
+    try {token=await completeOAuthCallback(callbackURL,session,this.oauthClient);}
+    finally {this.exchanging=false;}
+    if(session!==this.oauthSession)throw Error("Cancelled");
     await this.tokenStore.saveToken(token);
     this.oauthSession = null;
     this.applyToken(token);
@@ -124,10 +131,10 @@ class ReadyCheckState {
     }
 
     await this.reloadConnectionStatus();
-    this.lastRefreshAt = new Date().toISOString();
+    this.lastAttemptAt = new Date().toISOString();
     if (this.connected) {
       await this.refreshConnectedQuota(
-        new Date(this.lastRefreshAt),
+        new Date(this.lastAttemptAt),
         Boolean(options.forceSupplemental)
       );
     } else {
@@ -144,7 +151,7 @@ class ReadyCheckState {
     if (owner !== this.owner) {
       this.owner = owner;
       this.quota = buildUnavailableQuota();
-      this.lastRefreshAt = this.lastSupplementalRefreshAt = null;
+      this.lastRefreshAt = this.lastSupplementalRefreshAt = this.lastAttemptAt = null;
       this.historyStore?.setAccount(owner);
       this.quotaHistory = owner && this.historyStore ? this.historyStore.load() : [];
     }
@@ -192,8 +199,9 @@ class ReadyCheckState {
         if (owner!==this.owner) return;
         this.applyToken(token);
         owner = this.owner;
-        this.lastRefreshAt = refreshedAt.toISOString();
       } catch (_error) {
+        if(owner!==this.owner)return;
+        this.connected=false;
         this.status = "tokenRefreshFailed";
         this.quota = buildUnavailableQuota();
         return;
@@ -204,11 +212,10 @@ class ReadyCheckState {
       refreshedAt,
       forceSupplemental
     );
-    const officialQuota = shouldRefreshSupplemental
-      ? await this.fetchOfficialQuota(token, refreshedAt)
-      : null;
+    const officialQuota = await this.fetchOfficialQuota(token, refreshedAt);
     if (owner!==this.owner) return;
-    if (officialQuota) {
+    if (officialQuota?.windows?.length && !this.usageClient) {
+      this.lastRefreshAt=refreshedAt.toISOString();
       this.status = "available";
       this.quota = preserveManualResetDetails(officialQuota, this.quota, refreshedAt);
       if (this.historyStore && this.owner) {
@@ -233,6 +240,9 @@ class ReadyCheckState {
     try {
       const payload = await this.usageClient.fetchUsage(token.accessToken, accountID);
       const windows = parseUsagePayload(payload, refreshedAt);
+      for(const extra of officialQuota?.windows||[]){
+        if(!["codex-primary","codex-secondary"].includes(extra.id)&&!windows.some(w=>w.id===extra.id))windows.push(extra);
+      }
       const resetDetails = parseManualResetDetails(payload);
       const resetCreditDetails = shouldRefreshSupplemental
         ? await this.fetchResetCreditDetails(token.accessToken, accountID)
@@ -240,18 +250,20 @@ class ReadyCheckState {
       if (owner!==this.owner) return;
       const manualResetExpirations = resetCreditDetails.manualResetExpirations.length > 0
         ? resetCreditDetails.manualResetExpirations
-        : resetDetails.manualResetExpirations;
+        : resetDetails.manualResetExpirations.length ? resetDetails.manualResetExpirations : officialQuota?.manualResetExpirations || [];
       this.status = "available";
+      this.lastRefreshAt=refreshedAt.toISOString();
       this.quota = preserveManualResetDetails({
         provider: "Codex",
         plan: planNameFromToken(token.idToken),
         subscriptionRenewalAt: subscriptionRenewalAtFromToken(token.idToken),
-        manualResetCount: resetCreditDetails.manualResetCount ?? resetDetails.manualResetCount ?? null,
+        manualResetCount: resetCreditDetails.manualResetCount ?? resetDetails.manualResetCount ?? officialQuota?.manualResetCount ?? null,
         manualResetExpiresAt: manualResetExpirations[0] || null,
         manualResetExpirations,
         creditBalance: resetDetails.creditBalance,
         creditsUnlimited: resetDetails.creditsUnlimited,
-        tokenUsage: null,
+        source:"OAuth", allowed:payload.rate_limit?.allowed,
+        tokenUsage: officialQuota?.tokenUsage ?? null,
         windows
       }, this.quota, refreshedAt);
       if (this.historyStore && this.owner) {
@@ -260,7 +272,15 @@ class ReadyCheckState {
     } catch (error) {
       if (owner!==this.owner) return;
       this.status = statusForUsageError(error);
-      this.quota = buildUnavailableQuota();
+      if(this.status==="usageUnavailable"&&officialQuota?.windows?.length){
+        this.status="available";
+        this.lastRefreshAt=refreshedAt.toISOString();
+        this.quota=preserveManualResetDetails(officialQuota,this.quota,refreshedAt);
+        if(this.historyStore&&this.owner)this.quotaHistory=this.historyStore.record(this.quota,refreshedAt);
+      }else if(this.status!=="usageUnavailable"){
+        this.quota=buildUnavailableQuota();
+        if(this.status==="authorizationRejected")this.connected=false;
+      }
     }
   }
 
@@ -275,17 +295,21 @@ class ReadyCheckState {
       const snapshots = typeof this.appServerClient.readAccountSnapshots === "function"
         ? await this.appServerClient.readAccountSnapshots()
         : [await this.appServerClient.readAccountSnapshot()];
-      const matchingSnapshots = snapshots.filter((snapshot) => sameAccountEmail(token.email, snapshot.email));
+      const id=token.accountID || accountIDFromToken(token.accessToken);
+      const matchingSnapshots=snapshots.filter(s=>id && !s.conflictingIdentity && s.accountID===id);
+      const usage=snapshots.find(s=>s.tokenUsage && !s.conflictingIdentity &&
+        (id && s.accountID===id || (!id || !s.accountID) && sameAccountEmail(token.email,s.email)))?.tokenUsage;
       const snapshot = mergeAppServerSnapshots(matchingSnapshots);
       if (!snapshot) {
-        return null;
+        return usage ? {tokenUsage:usage} : null;
       }
-      const windows = (snapshot.rateLimits || []).flatMap((limit) => [
+      const allWindows = matchingSnapshots.flatMap(s=>s.rateLimits||[]).flatMap((limit) => [
         makeOfficialWindow(limit.primary, `${limit.limitID}-primary`, "quota.window.codex.primary", limit),
         makeOfficialWindow(limit.secondary, `${limit.limitID}-secondary`, "quota.window.codex.secondary", limit)
       ].filter(Boolean));
+      const windows=allWindows.filter((w,i)=>allWindows.findIndex(item=>item.id===w.id)===i);
       if (windows.length === 0) {
-        return null;
+        return usage?{tokenUsage:usage}:null;
       }
 
       const defaultLimit = snapshot.rateLimits.find((limit) => limit.limitID === "codex")
@@ -304,7 +328,7 @@ class ReadyCheckState {
         manualResetExpirations,
         creditBalance: defaultLimit.hasCredits === false ? null : defaultLimit.creditBalance,
         creditsUnlimited: defaultLimit.creditsUnlimited,
-        tokenUsage: snapshot.tokenUsage || null,
+        source:"CLI", tokenUsage: usage || null,
         windows
       };
     } catch {

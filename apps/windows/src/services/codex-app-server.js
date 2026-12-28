@@ -351,6 +351,9 @@ function normalizeAppServerResponses(accountResult, rateLimitsResult, usageResul
   }
 
   return {
+    accountID: stringOrNull(rateLimitsResult.accountId) || stringOrNull(accountResult.workspaceRouting?.chatgptAccountId),
+    conflictingIdentity: Boolean(rateLimitsResult.accountId && accountResult.workspaceRouting?.chatgptAccountId &&
+      rateLimitsResult.accountId !== accountResult.workspaceRouting.chatgptAccountId),
     email: stringOrNull(account.email),
     planName: stringOrNull(account.planType),
     rateLimits: snapshots.map(normalizeRateLimit),
@@ -382,7 +385,7 @@ function normalizeRateLimit(snapshot) {
 }
 
 function normalizeRateLimitWindow(window) {
-  if (!window || !Number.isFinite(Number(window.usedPercent))) {
+  if (!window || window.usedPercent==null || !Number.isFinite(Number(window.usedPercent))) {
     return null;
   }
   return {
@@ -408,7 +411,7 @@ function normalizeTokenUsage(usageResult) {
       longestStreakDays: numberOrZero(summary.longestStreakDays)
     },
     dailyBuckets: (Array.isArray(usageResult.dailyUsageBuckets) ? usageResult.dailyUsageBuckets : [])
-      .filter((bucket) => bucket && typeof bucket.startDate === "string" && Number.isFinite(Number(bucket.tokens)))
+      .filter((bucket) => bucket && typeof bucket.startDate === "string" && Number.isSafeInteger(bucket.tokens) && bucket.tokens>=0)
       .map((bucket) => ({
         startDate: bucket.startDate,
         tokens: Number(bucket.tokens)

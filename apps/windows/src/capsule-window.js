@@ -1,6 +1,6 @@
 "use strict";
 const { screen } = require("electron");
-const { place, height, rows } = require("./capsule-model");
+const { place, height, desktopRows } = require("./capsule-model");
 
 class CapsuleWindow {
   constructor(win,save) {
@@ -10,9 +10,12 @@ class CapsuleWindow {
   }
 
   sync(state) {
-    this.active = state.prefs.widgetDisplayMode === "capsule";
+    this.solo=state.prefs.widgetDisplayMode==="solo";
+    this.active = this.solo||state.prefs.widgetDisplayMode === "capsule";
     if (!this.active) { this.expanded=false;return; }
-    this.count = rows(state).length;
+    const list=desktopRows(state);
+    this.count=list.length;
+    this.balance=["deepseek","tripo"].includes(list[0]?.id);
     if (state.snoozed || !state.prefs.widgetVisible || !this.count) {
       this.expanded=false;
       this.win.hide();
@@ -27,13 +30,16 @@ class CapsuleWindow {
     const area = (this.point ? screen.getDisplayNearestPoint(this.point) : screen.getPrimaryDisplay()).workArea;
     const h = height(this.count);
     this.point = place(this.point || {x:area.x+area.width-60,y:area.y+area.height-h-64},this.count,area);
-    const {x,y} = this.point;
+    const edge=this.point.x===area.x?"left":this.point.x===area.x+area.width-48?"right":"";
+    const width=this.solo?(edge?32:this.balance?148:88):48;
+    const x=edge==="right"?area.x+area.width-width:Math.max(area.x,Math.min(this.point.x+24-width/2,area.x+area.width-width));
+    const y=this.point.y;
     const left = x-area.x > (area.width-48)/2;
-    const extra = this.expanded ? Math.min(328, left ? x-area.x : area.x+area.width-x-48) : 0;
+    const extra = this.expanded ? Math.min(328, left ? x-area.x : area.x+area.width-x-width) : 0;
     const full = extra ? Math.min(area.height,Math.max(h,360)) : h;
     const top = Math.min(y,area.y+area.height-full);
-    this.win.setBounds({x:left ? x-extra : x,y:top,width:48+extra,height:full});
-    this.win.webContents.send("readycheck:layout",{left,offset:y-top});
+    this.win.setBounds({x:left ? x-extra : x,y:top,width:width+extra,height:full});
+    this.win.webContents.send("readycheck:layout",{left,offset:y-top,edge,width});
   }
 
   handle(action) {

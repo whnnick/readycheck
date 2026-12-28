@@ -487,6 +487,12 @@ struct SettingsView: View {
         GlassSurface(cornerRadius: 18, renderingMode: .staticSurface) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(model.localization.text("settings.quickDisplay")).font(.headline)
+                Picker(model.language == .zhCN ? "Codex 胶囊读数" : "Codex capsule reading", selection: $model.capsulePeriod) {
+                    Text(model.localization.text("settings.quotaWindowAutomatic")).tag(CapsulePeriod.automatic)
+                    Text("5h").tag(CapsulePeriod.fiveHour)
+                    Text("7d").tag(CapsulePeriod.sevenDay)
+                }
+                .pickerStyle(.segmented)
                 Text(model.localization.text("settings.quickDisplayHelp")).font(.caption).foregroundStyle(.secondary)
                 ForEach(ServiceSettingsTarget.allCases, id: \.self) { service in
                     HStack {

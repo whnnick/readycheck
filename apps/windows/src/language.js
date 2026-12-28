@@ -3,7 +3,7 @@
 const translateShell=(()=>{
   const labels={
     "检查更新":"Check updates","显示桌面组件":"Show widget","组件置顶":"Always on top","组件样式":"Widget style",
-    "气泡":"Capsule","详细":"Detailed","重置位置":"Reset position","登录时启动":"Launch at sign-in","底部任务栏":"Taskbar strip",
+    "聚合胶囊":"Aggregate capsule","悬浮胶囊":"Floating widget","精简卡片":"Compact card","精简":"Compact","气泡":"Capsule","详细":"Detailed","重置位置":"Reset position","登录时启动":"Launch at sign-in","底部任务栏":"Taskbar strip",
     "低额与恢复提醒":"Low and recovery alerts","保存":"Save","保存并验证":"Verify and save","取消":"Cancel",
     "Codex · 账户与权益":"Codex · Account & benefits","重新尝试":"Retry","重新登录":"Sign in again",
     "连接 Codex":"Connect Codex","断开":"Disconnect","偏好设置":"Preferences","语言":"Language",

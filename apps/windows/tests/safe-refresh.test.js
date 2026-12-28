@@ -18,7 +18,7 @@ assert.deepEqual(normalizePrefs({ refreshIntervalMinutes: 99, widgetDisplayMode:
   language: "zh-CN",
   taskbarVisible:false, widgetVisible: true,
   widgetAlwaysOnTop: true,
-  widgetDisplayMode: "capsule", hiddenServices: [], position: null, balanceLimits:{}, lowPercent:null, codexPeriod:"5h", tripoEnabled:false, museEnabled: false, claudeEnabled: false
+  widgetDisplayMode: "capsule", hiddenServices: [], position: null, balanceLimits:{}, lowPercent:null, codexPeriod:"auto", soloService:"codex",customCLI:null,recovery:true,expiryEnabled:true,expiryHours:[12,24,48,72],snoozeUntil:0,detailedPosition:null,hideFullscreen:true,autoUpdates:true,skippedVersion:"", tripoEnabled:false, museEnabled: false, claudeEnabled: false
 });
 
 assert.deepEqual(
@@ -33,7 +33,7 @@ assert.deepEqual(
     language: "en",
     taskbarVisible:false, widgetVisible: false,
     widgetAlwaysOnTop: false,
-    widgetDisplayMode: "detailed", hiddenServices: [], position: null, balanceLimits:{}, lowPercent:null, codexPeriod:"5h", tripoEnabled:false, museEnabled: false, claudeEnabled: false
+    widgetDisplayMode: "detailed", hiddenServices: [], position: null, balanceLimits:{}, lowPercent:null, codexPeriod:"auto", soloService:"codex",customCLI:null,recovery:true,expiryEnabled:true,expiryHours:[12,24,48,72],snoozeUntil:0,detailedPosition:null,hideFullscreen:true,autoUpdates:true,skippedVersion:"", tripoEnabled:false, museEnabled: false, claudeEnabled: false
   }
 );
 

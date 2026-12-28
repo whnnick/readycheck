@@ -44,6 +44,10 @@ struct AggregateServiceSummary: Identifiable {
         let primary = windows.first { $0.durationMinutes == 300 }
         let weekly = windows.first { $0.durationMinutes == 10_080 }
         let ratio: (QuotaWindow?) -> Double? = { NotchStatusView.ratio(for: $0, snapshot: quota, now: now) }
+        let selected = model.capsulePeriod.resolve(in: windows)
+        let period = model.capsulePeriod == .automatic
+            ? selected.map { $0.durationMinutes == 300 ? "5h" : "7d" }
+            : model.capsulePeriod.rawValue
         let balance = DeepSeekDisplay.readings(connection: model.deepSeek, now: now).first
         let zh = model.language == .zhCN
         let balanceValid = balance != nil && balance?.isStale == false && model.deepSeek.error == nil && !model.deepSeek.credentialError
@@ -61,8 +65,8 @@ struct AggregateServiceSummary: Identifiable {
         return model.aggregateServices.map { service in
             switch service {
             case .codex:
-                return Self(id: service, title: service.title, value: QuotaFormatters.percentageText(for: ratio(primary ?? weekly)),
-                    primaryPeriod: primary != nil ? "5h" : weekly.map { _ in "7d" }, caption: codexCaption,
+                return Self(id: service, title: service.title, value: QuotaFormatters.percentageText(for: ratio(selected)),
+                    primaryPeriod: period, caption: codexCaption,
                     rings: primary != nil ? [ratio(primary), ratio(weekly)] : [ratio(weekly)])
             case .muse:
                 let remaining = model.muse.remainingRatio(now: now)
@@ -204,7 +208,7 @@ struct AggregateCapsuleView: View {
             Button(model.localization.text("bubble.openMainWindow")) { model.openMainWindowFromWidget() }
             Button(model.localization.text("settings.quickDisplay"), action: model.showQuickDisplaySettings)
             Button(model.localization.text("action.resetWidgetPosition")) { model.resetFloatingWidgetPosition() }
-            Button(model.language == .zhCN ? "稍后显示（15 分钟）" : "Snooze for 15 minutes") { model.snoozeFloatingWidget(minutes: 15) }
+            WidgetSnoozeMenu(model: model)
             Button(model.localization.text("action.hideWidget")) { model.hideFloatingWidget() }
         }
     }
@@ -361,5 +365,19 @@ struct AggregateCapsuleSurface: View {
         RoundedRectangle(cornerRadius: cornerRadius).fill(.ultraThinMaterial)
             .overlay(RoundedRectangle(cornerRadius: cornerRadius).fill(Color(red: 0.035, green: 0.045, blue: 0.065).opacity(0.86)))
             .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.white.opacity(0.17), lineWidth: 0.8))
+    }
+}
+
+enum CapsulePeriod: String {
+    case automatic, fiveHour = "5h", sevenDay = "7d"
+
+    func resolve(in windows: [QuotaWindow]) -> QuotaWindow? {
+        let five = windows.first { $0.durationMinutes == 300 }
+        let week = windows.first { $0.durationMinutes == 10_080 }
+        switch self {
+        case .automatic: return five ?? week
+        case .fiveHour: return five
+        case .sevenDay: return week
+        }
     }
 }

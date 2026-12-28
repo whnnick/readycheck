@@ -3,6 +3,10 @@ name: Upload Windows Release Asset
 on:
   workflow_dispatch:
     inputs:
+      checks_only:
+        description: "Run Windows checks without uploading assets"
+        type: boolean
+        default: false
       tag:
         description: "Release tag, for example v0.1.59"
         required: true
@@ -33,6 +37,14 @@ jobs:
           cache: npm
           cache-dependency-path: apps/windows/package-lock.json
 
+      - name: Review both platforms before publishing
+        if: ${{ !inputs.checks_only }}
+        run: node ../../scripts/check_parity.cjs --release
+
+      - name: Validate development checklist
+        if: ${{ inputs.checks_only }}
+        run: node ../../scripts/check_parity.cjs
+
       - name: Install dependencies
         run: npm ci
 
@@ -45,10 +57,17 @@ jobs:
       - name: Check UI behavior
         run: npm run smoke:ui
 
+      - name: Exercise the desktop and taskbar surfaces
+        run: npm run smoke:capsule
+
+      - name: Check isolated Windows shell and sign-in startup
+        run: npm run smoke:shell
+
       - name: Check Electron network stack
         run: npm run smoke:network
 
   upload-windows-release:
+    if: ${{ !inputs.checks_only }}
     needs: windows-runtime-checks
     runs-on: ubuntu-latest
 
@@ -74,4 +93,5 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
           VERSION="$(node -p "require('./apps/windows/package.json').version")"
+          test "$RELEASE_TAG" = "v$VERSION"
           gh release upload "$RELEASE_TAG" "dist/windows/ReadyCheck-${VERSION}-windows-x64-portable.zip" --clobber

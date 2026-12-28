@@ -10,6 +10,8 @@
 
 <img src="docs/versions/0.7.0/evidence/0.7.0-aggregate-overview-en-US.png" width="470" alt="Aggregate capsule and side detail with synthetic test values" />
 
+[Cross-platform parity](docs/PARITY.md)
+
 ## Choose your version
 
 | Channel | Version | Get it |

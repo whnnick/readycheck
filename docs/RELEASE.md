@@ -1,5 +1,7 @@
 # Release Process
 
+[Cross-platform parity](PARITY.md) Use the Windows workflow with checks_only enabled to test without uploading. Update every row in the versioned PARITY.md and run `node scripts/check_parity.cjs --release`.
+
 For every user-facing change, check behavior, entry points, copy and evidence on macOS and Windows together. Ship shared features in the same version and document platform-specific differences and outstanding native tests in versioned QA.
 
 Use this flow for every user-visible ReadyCheck release. Do not publish from an ad-hoc sequence.

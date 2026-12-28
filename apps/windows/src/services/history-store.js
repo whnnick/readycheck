@@ -84,7 +84,7 @@ function normalizeSamples(input, now) {
     .map((sample) => {
       const timestamp = new Date(sample && sample.recordedAt).getTime();
       const values = (sample && Array.isArray(sample.values) ? sample.values : [])
-        .filter((value) => value && Number.isFinite(Number(value.remainingRatio)))
+        .filter((value) => value && Number.isFinite(value.remainingRatio) && value.remainingRatio>=0 && value.remainingRatio<=1)
         .map((value) => ({
           windowID: String(value.windowID),
           labelKey: String(value.labelKey),
@@ -92,7 +92,7 @@ function normalizeSamples(input, now) {
           remainingRatio: Math.min(Math.max(Number(value.remainingRatio), 0), 1),
           resetAt: value.resetAt || null
         }));
-      if (!sample || sample.providerID !== "codex-oauth" || !Number.isFinite(timestamp) || timestamp < cutoff || values.length === 0) {
+      if (!sample || sample.providerID !== "codex-oauth" || !Number.isFinite(timestamp) || timestamp < cutoff || timestamp > now.getTime()) {
         return null;
       }
       return {

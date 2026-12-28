@@ -51,7 +51,7 @@ assert.match(rendererHTML, /柱形表示每个时段检测到的额度下降/);
 assert.match(renderer, /function renderOfficialTokenUsage\(tokenUsage\)/);
 assert.match(renderer, /Codex 官方数据/);
 assert.match(renderer, /每日 Token 使用/);
-assert.match(renderer, /state\.quota && state\.quota\.tokenUsage/);
+assert.match(renderer, /!showLocal && state\.quota\?\.tokenUsage/);
 assert.equal(renderer.includes('filter((item) => !["quota.window.codex.5h"'), false);
 assert.match(renderer, /usageWindowID/);
 assert.match(renderer, /usageBars\(/);
@@ -89,6 +89,6 @@ assert.match(main, /detailed:\s*\{\s*width:\s*350,\s*height:\s*360\s*\}/);
 assert.match(main, /previousPrefs\.widgetAlwaysOnTop !== prefs\.widgetAlwaysOnTop/);
 assert.match(main, /setAlwaysOnTop\(prefs\.widgetAlwaysOnTop,\s*prefs\.widgetAlwaysOnTop \? "floating" : "normal"\)/);
 assert.match(main, /!previousPrefs\.widgetVisible && prefs\.widgetVisible/);
-assert.match(main, /reminderStore \? reminderStore\.history\(\) : \[\]/);
+assert.match(main, /reminderStore && readyState\.owner \? reminderStore\.history\(\) : \[\]/);
 
 console.log("Windows UI behavior checks passed.");

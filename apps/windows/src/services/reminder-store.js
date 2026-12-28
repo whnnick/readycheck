@@ -11,15 +11,28 @@ class QuotaReminderStore {
     this.filePath = path.join(userDataPath, "quota-reminders.json");
   }
 
+  legacyHistory(){
+    if(!this.base||this.base===this.filePath)return [];
+    try{
+      const old=JSON.parse(fs.readFileSync(this.base,"utf8"));
+      return migrateHistoryIfNeeded(normalizeState(old)).notificationHistory.map(record=>({...record,legacy:true}));
+    }catch{return [];}
+  }
+
+  selectAccount(owner){
+    if(!this.base)this.base=this.filePath;
+    this.filePath=owner?this.base.replace(".json","-"+owner+".json"):this.base;
+  }
+
   evaluate(quota, now = new Date()) {
     const batch = this.prepare(quota, now);
     this.commit(batch, batch.events);
     return batch.events;
   }
 
-  prepare(quota, now = new Date()) {
+  prepare(quota, now = new Date(), hours) {
     const previousState = migrateHistoryIfNeeded(this.load());
-    const result = evaluateQuotaReminders(quota, previousState, now);
+    const result = evaluateQuotaReminders(quota, previousState, now, hours);
     return {
       previousState,
       proposedState: result.state,
@@ -102,7 +115,7 @@ class QuotaReminderStore {
   }
 }
 
-function evaluateQuotaReminders(quota, originalState, now = new Date()) {
+function evaluateQuotaReminders(quota, originalState, now = new Date(), hours=MANUAL_RESET_LEAD_HOURS) {
   const state = normalizeState(originalState);
   const events = [];
   const nowMs = now.getTime();
@@ -140,7 +153,7 @@ function evaluateQuotaReminders(quota, originalState, now = new Date()) {
     if (!Number.isFinite(timestamp) || interval <= 0) {
       return;
     }
-    const eligibleHours = MANUAL_RESET_LEAD_HOURS
+    const eligibleHours = hours
       .filter((leadHours) => interval <= leadHours * 60 * 60 * 1000);
     const leadHours = eligibleHours
       .find((hours) => !thresholdWasNotified(notified, timestamp, hours));

@@ -55,7 +55,7 @@ function parseManualResetDetails(payload) {
 }
 
 function makeWindow(payload, options) {
-  if (!payload || !Number.isFinite(Number(payload.used_percent))) {
+  if (!payload || payload.used_percent==null || !Number.isFinite(Number(payload.used_percent))) {
     return null;
   }
 

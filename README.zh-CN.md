@@ -10,6 +10,8 @@
 
 <img src="docs/versions/0.7.0/evidence/0.7.0-aggregate-overview-zh-CN.png" width="470" alt="聚合胶囊与侧边详情合成界面，数值均为测试数据" />
 
+[双端功能对照表](docs/PARITY.md)
+
 ## 选择版本
 
 | 通道 | 版本 | 获取方式 |

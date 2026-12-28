@@ -4,6 +4,7 @@ import XCTest
 final class WidgetSnoozePreferenceTests: XCTestCase {
     func testDeadlineUsesWallClockAndExpiresAtBoundary() throws {
         let now = Date(timeIntervalSince1970: 1_900_000_000)
+        XCTAssertEqual(WidgetSnoozePreference.deadline(minutes: 15, now: now)?.timeIntervalSince(now), 900)
         let deadline = try XCTUnwrap(WidgetSnoozePreference.deadline(minutes: 30, now: now))
         XCTAssertEqual(deadline.timeIntervalSince(now), 1800)
         XCTAssertTrue(WidgetSnoozePreference.isActive(deadline, now: deadline.addingTimeInterval(-1)))

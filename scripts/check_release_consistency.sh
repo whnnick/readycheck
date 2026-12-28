@@ -13,6 +13,8 @@ case "${1:-}" in
     *) echo "Usage: $0 [--development]" >&2; exit 2 ;;
 esac
 
+if [[ "$DEVELOPMENT" == true ]]; then node scripts/check_parity.cjs; else node scripts/check_parity.cjs --release; fi
+
 swift_version="$(sed -n 's/.*public static let version = "\([^"]*\)".*/\1/p' Sources/ReadyCheckCore/ReadyCheckCore.swift)"
 swift_test_version="$(sed -n 's/.*XCTAssertEqual(ReadyCheckCore.version, "\([^"]*\)").*/\1/p' Tests/ReadyCheckCoreTests/ScaffoldTests.swift)"
 app_version="$(sed -n 's/^VERSION="\([^"]*\)"/\1/p' scripts/package_app.sh)"

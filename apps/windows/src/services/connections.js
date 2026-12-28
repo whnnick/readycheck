@@ -10,6 +10,7 @@ const museScript = fs.readFileSync(path.join(__dirname,"../MuseSubscription.js")
 
 class Connections {
   constructor(directory, prefs, change) {
+    this.customCLI=prefs.customCLI;
     this.log = new (require("./balance-log").BalanceLog)(directory);
     this.file = path.join(directory,"deepseek.bin");
     this.enabled = {tripo:prefs.tripoEnabled,muse:prefs.museEnabled, claude:prefs.claudeEnabled, deepseek:fs.existsSync(this.file)};
@@ -77,6 +78,7 @@ class Connections {
         }
       }
       if (this.pending[id] === request) {
+        if(id==="claude"&&this.directory)result.session=true;
         this.data[id] = result;
         this.enabled[id] = true;
       }
@@ -84,7 +86,7 @@ class Connections {
       if (this.pending[id] !== request) return;
       if (id === "claude") { this.stopSession(); this.account = null; }
       const reason = ["login","missing"].includes(error.message) ? error.message : "failed";
-      this.data[id] = {...(key ? this.data[id] : {}),error:reason};
+      this.data[id] = {...(key || error.message==="network" ? this.data[id] : {}),error:reason};
     } finally {
       if (this.pending[id] === request) {
         delete this.pending[id];
@@ -127,6 +129,7 @@ class Connections {
   }
 
   executable() {
+    if(this.customCLI)return fs.existsSync(this.customCLI)?this.customCLI:null;
     return [path.join(os.homedir(),".local","bin"),...(process.env.PATH||"").split(path.delimiter)]
       .filter(dir=>path.isAbsolute(dir)).map(dir=>path.join(dir,"claude.exe")).find(file=>fs.existsSync(file));
   }
@@ -201,6 +204,18 @@ class Connections {
 
   async act(id, action, value) {
     if (!Object.hasOwn(this.enabled,id)) return;
+    if(id==="claude"&&action==="choose"){
+      const choice=await dialog.showOpenDialog({properties:["openFile"],filters:[{name:"Claude Code",extensions:["exe"]}]});
+      const file=choice.filePaths[0];
+      if(!file||path.basename(file).toLowerCase()!=="claude.exe")return;
+      this.stopSession();
+      this.customCLI=file;
+      this.enabled.claude=true;
+      delete this.pending[id];
+      return this.read(id);
+    }
+    if(id==="claude"&&action==="stop"){this.stopSession();delete this.pending[id];return this.read(id);}
+    if(action==="refresh"&&this.enabled[id])return id==="tripo"?this.studio.refresh():this.read(id);
     if (action==="disconnect") {
       delete this.pending[id];
       this.enabled[id] = false;

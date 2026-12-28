@@ -44,12 +44,20 @@ const capsuleModel = (() => {
         const ratio = w.resetAt && new Date(w.resetAt).getTime() <= now ? null : w.remainingRatio;
         return {windowID:w.id,unit,ratio,value:Number.isFinite(ratio) ? Math.round(100*ratio)+"%" : "—",resetAt:w.resetAt};
       });
-      const first = items.find(w=>w.unit===(id==="codex" ? state.prefs.codexPeriod : "5h") && w.value!=="—") || items.find(w=>w.value!=="—") || items[0];
+      const explicit=id==="codex" && ["5h","7d"].includes(state.prefs.codexPeriod);
+      const first=explicit ? items.find(w=>w.unit===state.prefs.codexPeriod)||{unit:state.prefs.codexPeriod} :
+        id==="codex" ? items.find(w=>w.unit==="5h")||items.find(w=>w.unit==="7d") :
+        items.find(w=>w.unit==="5h" && w.value!=="—") || items.find(w=>w.value!=="—") || items[0];
       result.push({id,name,items,at:service.at,plan:service.plan,value:"—",unit:"—",...first});
     }
     return result;
   }
 
+  function desktopRows(state){
+    const list=rows(state);
+    if(state.prefs.widgetDisplayMode!=="solo"||!list.length)return list;
+    return [list.find(item=>item.id===state.prefs.soloService)||list[0]];
+  }
   function height(count) { return 30 + count*58; }
   function place(point,count,area,snap=false) {
     const right = area.x+area.width-48;
@@ -57,6 +65,51 @@ const capsuleModel = (() => {
     if (snap && x-area.x < 16) x=area.x;
     if (snap && right-x < 16) x=right;
     return {x,y:Math.max(area.y,Math.min(point.y,area.y+area.height-height(count)))};
+  }
+  function decrease(a,b,start,end,gap=600000){
+    if(!(a.timestamp>=start && b.timestamp<=end && b.timestamp>a.timestamp && b.timestamp-a.timestamp<=gap) ||
+       a.resetAt!==b.resetAt || (b.index!=null && b.index!==a.index+1) ||
+       ![a.ratio,b.ratio].every(n=>Number.isFinite(n)&&n>=0&&n<=1))return null;
+    return Math.max(0,a.ratio-b.ratio);
+  }
+  function comparisons(buckets,now=Date.now()){
+    const map=new Map();
+    for(const {startDate,tokens} of buckets)
+      map.set(startDate,map.has(startDate)||!Number.isSafeInteger(tokens)||tokens<0?null:tokens);
+    function sum(offset,count){
+      let total=0;
+      for(let i=offset;i<offset+count;i++){
+        const n=map.get(new Date(now-i*86400000).toISOString().slice(0,10));
+        if(n==null||!Number.isSafeInteger(total+=n))return null;
+      }
+      return total;
+    }
+    return [[sum(0,1),sum(1,1)],[sum(1,7),sum(8,7)]];
+  }
+  function pace(state,now=Date.now()){
+    const last=Date.parse(state.lastRefreshAt), threshold=state.prefs.lowPercent||10;
+    const w=state.quota?.windows?.find(v=>v.labelKey?.endsWith(".5h"));
+    const reset=Date.parse(w?.resetAt);
+    if(state.status!=="available"||state.quota.allowed!==true||!(last<=now&&last>=now-120000&&reset>now&&reset<=now+18005000)
+       || !Number.isFinite(w.remainingRatio))return null;
+    if(w.remainingRatio*100<=threshold)return {threshold,minutes:0};
+    const points=[];
+    for(const s of [...state.quotaHistory].reverse()){
+      const t=Date.parse(s.recordedAt), v=s.values.find(x=>x.windowID===w.id);
+      if(t<Math.max(now-3600000,reset-18000000)||t>last||!Number.isFinite(v?.remainingRatio)||
+         !(Math.abs(Date.parse(v.resetAt)-reset)<=5000))break;
+      const next=points.at(-1);
+      if(next ? next.t<=t||next.t-t>600000||next.r>v.remainingRatio :
+        t!==last||Math.abs(v.remainingRatio-w.remainingRatio)>1e-6)break;
+      points.push({t,r:v.remainingRatio});
+    }
+    if(points.length<7||last-points.at(-1).t<1800000)return null;
+    const rate=(a,b)=>(b.r-a.r)*360000000/(a.t-b.t);
+    const a=points[0],b=points[Math.floor(points.length/2)],c=points.at(-1);
+    const x=rate(a,b),y=rate(b,c),speed=rate(a,c);
+    if(speed<=1e-6||Math.max(x,y)>Math.max(1,3*Math.min(x,y)))return null;
+    const minutes=(a.r*100-threshold)*60/speed;
+    return {threshold,speed,minutes:Math.ceil(minutes),safe:minutes*60000>=reset-now};
   }
   function hourlyUsage(history,windowID,now=Date.now()){
     const start=now-3600000;
@@ -70,14 +123,16 @@ const capsuleModel = (() => {
         previous=null;
         continue;
       }
-      if(previous && time>previous.time && time-previous.time<=600000 && value.resetAt===previous.resetAt){
+      const point={timestamp:time,ratio:value.remainingRatio,resetAt:value.resetAt};
+      const delta=previous && decrease(previous,point,start,now);
+      if(delta!=null){
         const index=Math.min(11,Math.floor((time-start)/300000));
-        bins[index]=(bins[index]??0)+Math.max(0,previous.ratio-value.remainingRatio);
+        bins[index]=(bins[index]??0)+delta;
       }
-      previous={time,ratio:value.remainingRatio,resetAt:value.resetAt};
+      previous=point;
     }
     return bins;
   }
-  return {rows,names,place,height,deepSeek,muse,claude,hourlyUsage};
+  return {desktopRows,decrease,comparisons,pace,rows,names,place,height,deepSeek,muse,claude,hourlyUsage};
 })();
 if (typeof module !== "undefined") module.exports = capsuleModel;

@@ -14,6 +14,12 @@ function mark(row) {
     deepseek:'<img src="./deepseek.svg" alt="">',
     claude:'<b>›_</b>'
   }[row.id];
+  const five=row.id==="codex"&&row.items?.find(i=>i.unit==="5h");
+  const week=row.id==="codex"&&row.items?.find(i=>i.unit==="7d");
+  if(Number.isFinite(five?.ratio)&&Number.isFinite(week?.ratio)){
+    return '<span class="gauge codex dual" style="--angle:'+five.ratio*360+'deg;--week:'+week.ratio*360+
+      'deg;--ring:'+(five.ratio<=.4?"#eda66e":"#27d6fc")+'">'+icon+'</span>';
+  }
   const color = row.ratio <= .4 ? "#eda66e" : "#27d6fc";
   const angle = Number.isFinite(row.ratio) ? row.ratio*360 : 0;
   return `<span class="gauge ${row.id}" style="--angle:${angle}deg;--ring:${color}">${icon}</span>`;
@@ -22,8 +28,8 @@ function mark(row) {
 function renderServices(state) {
   english = state.prefs.language === "en";
   if (!rail) return renderConnections(state);
-  serviceRows = capsuleModel.rows(state);
-  if (!serviceRows.some(r=>r.id===selected) || (bottomStrip ? !state.prefs.taskbarVisible : state.snoozed || !state.prefs.widgetVisible || state.prefs.widgetDisplayMode!=="capsule")) closeReading();
+  serviceRows = bottomStrip?capsuleModel.rows(state):capsuleModel.desktopRows(state);
+  if (!serviceRows.some(r=>r.id===selected) || (bottomStrip ? !state.prefs.taskbarVisible : state.snoozed || !state.prefs.widgetVisible || !["capsule","solo"].includes(state.prefs.widgetDisplayMode))) closeReading();
   const markup = serviceRows.map(row=>`<button class="meter" data-id="${row.id}" aria-label="${row.name} ${escapeHTML(row.value)} ${escapeHTML(row.unit)}">
     ${mark(row)}<strong>${escapeHTML(row.value)}</strong><small>${escapeHTML(row.unit==="pts"?local("积分","pts"):row.unit)}</small></button>`).join("")+
     (bottomStrip ? "" : `<button id="more" aria-label="${local("更多操作","More actions")}">•••</button>`);
@@ -37,6 +43,15 @@ function renderConnections(state) {
   const titles=english ? ["Overview","Usage","Notifications","Settings"] : ["总览","用量","通知记录","设置"];
   document.querySelectorAll("#side button").forEach((b,i)=>{b.textContent=titles[i];});
   document.querySelector("h1").textContent=document.querySelector("#side [aria-current]").textContent;
+  const solo=document.querySelector("#soloService");
+  solo.hidden=state.prefs.widgetDisplayMode!=="solo";
+  if(!solo.hidden){
+    const visible=capsuleModel.rows(state);
+    solo.replaceChildren(...visible.map(r=>new Option(r.name,r.id)));
+    solo.value=capsuleModel.desktopRows(state)[0]?.id||"";
+    solo.onchange=()=>updatePrefs({soloService:solo.value});
+  }
+  document.querySelector("#period option").textContent=local("自动","Auto");
   document.querySelector("#period").value=state.prefs.codexPeriod;
   document.querySelector("#loginItem").checked=state.loginItem;
   document.querySelector("#taskbarVisible").checked=state.prefs.taskbarVisible;
@@ -45,7 +60,11 @@ function renderConnections(state) {
   notice.textContent=local("暂未检测到任务栏空位，组件已隐藏。","No free taskbar space detected. Strip hidden.");
   const limits=document.querySelector("#alertForm");
   if (!limits.matches(":focus-within")) {
-    limits.elements.lowPercent.value=state.prefs.lowPercent??"";
+    const threshold=limits.elements.lowPercent;
+    if(state.prefs.lowPercent!=null&&![...threshold.options].some(o=>o.value===String(state.prefs.lowPercent))){
+      threshold.add(new Option(String(state.prefs.lowPercent),String(state.prefs.lowPercent)));
+    }
+    threshold.value=state.prefs.lowPercent??"";
     for (const unit of ["CNY","USD"]) limits.elements[unit].value=state.prefs.balanceLimits[unit]??"";
   }
   document.querySelector("#connections h2").textContent=local("连接与快捷显示","Connections & Quick Display");
@@ -64,7 +83,9 @@ function renderConnections(state) {
     return `<div class="connection" data-id="${id}">
       <label><input type="checkbox" ${state.prefs.hiddenServices.includes(id)?"":"checked"}>${mark(row||{id})}${name}</label>
       <span>${escapeHTML(error||summary||(row?local("等待读数","Waiting"):local("未连接","Disconnected")))}</span>
-      ${id==="claude"&&row ? '<button data-action="session">'+local("启动会话","Start session")+'</button>':""}
+      ${id==="claude"?'<button data-action="choose">'+local("选择 CLI","Choose CLI")+'</button>':""}
+      ${id==="claude"&&state.services?.claude?.session?'<button data-action="stop">'+local("停止读取","Stop reading")+'</button>':""}
+      ${id==="claude"&&row&&!state.services?.claude?.session ? '<button data-action="session">'+local("启动会话","Start session")+'</button>':""}
       ${!row||id==="deepseek"?'<button data-action="connect">'+action+'</button>':""}
       ${row||enabled?'<button data-action="disconnect">'+local("断开","Disconnect")+'</button>':""}</div>`;
   }).join("");
@@ -101,12 +122,12 @@ function showReading(id) {
       local("每柱 5 分钟 · 单位：百分点","5 min/bar · percentage points")+'<br>'+chart : ""}
     </section>
     <footer>${formatRefreshTime(row.at)}<button data-op="refresh">${local("刷新","Refresh")}</button>
-    <button data-op="main">${local("主窗口","Open")}</button></footer>`;
+    <button data-op="alerts" aria-label="Alerts"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8a6 6 0 1 1 12 0v4l2 3H2l2-3zM8 17q2 3 4 0"/></svg></button><button data-op="main">${local("主窗口","Open")}</button></footer>`;
   if (reading.hidden) {reading.hidden=false;api.capsule("open");}
 }
 
 if (rail) {
-  api.onLayout(({left,offset,bottom,x,height,collapse})=>{
+  api.onLayout(({left,offset,bottom,x,height,collapse,edge,width})=>{
     if(collapse)return closeReading();
     if(bottom){
       rail.style.left=x+"px";
@@ -114,12 +135,15 @@ if (rail) {
       return;
     }
     rail.parentElement.classList.toggle("left",left);
+    rail.style.width=(width||48)+"px";
+    rail.dataset.edge=edge||"";
     rail.style.top=offset+"px";
   });
+  if(!bottomStrip)rail.oncontextmenu=e=>{e.preventDefault();api.capsule("menu");};
   rail.onpointerover=e=>{
     const id=e.target.closest(".meter")?.dataset.id;
     clearTimeout(hoverTimer);
-    if (!drag && !pinned && id) hoverTimer=setTimeout(()=>showReading(id),200);
+    if (!drag && !pinned && id) hoverTimer=setTimeout(()=>showReading(id),350);
   };
   document.documentElement.onmouseleave=()=>{if (!pinned && !drag) closeReading();};
   document.onkeydown=e=>{if(e.key==="Escape")closeReading();};
@@ -153,8 +177,6 @@ if (rail) {
     if (button.id==="more") return api.capsule("menu");
     clearTimeout(hoverTimer);
     const id=button.dataset.id;
-    if (selected===id && pinned) return closeReading();
-    pinned=true;
     showReading(id);
   };
   rail.onkeydown=e=>{
@@ -170,11 +192,12 @@ if (rail) {
     }
   };
   reading.onclick=e=>{
-    switch(e.target.dataset.op) {
+    switch(e.target.closest("button")?.dataset.op) {
       case "close":closeReading();break;
       case "pin":pinned=!pinned;showReading(selected);break;
-      case "main":api.showMainWindow();break;
-      case "refresh":api.refresh();break;
+      case "main":api.showMainWindow("overview",selected);break;
+      case "alerts":api.showMainWindow("alerts",selected);break;
+      case "refresh":selected==="codex"?api.refresh():api.service(selected,"refresh");break;
     }
   };
   setInterval(()=>{if(currentState && !drag)renderServices(currentState);},15000);
@@ -197,7 +220,7 @@ if (rail) {
   document.querySelector("#alertForm").onsubmit=e=>{
     e.preventDefault();
     const {lowPercent,CNY,USD}=e.target.elements;
-    updatePrefs({lowPercent:lowPercent.valueAsNumber,balanceLimits:{CNY:CNY.valueAsNumber,USD:USD.valueAsNumber}});
+    updatePrefs({lowPercent:Number(lowPercent.value)||null,balanceLimits:{CNY:CNY.valueAsNumber,USD:USD.valueAsNumber}});
     e.target.parentElement.open=false;
   };
   const form=document.querySelector("#keyForm");
@@ -230,6 +253,8 @@ function renderExtras(state){
   const $=id=>document.getElementById(id);
   const auto=state.automation||{status:"off",records:[]};
   const status=code=>({
+    empty:local("已检查，暂无卡片","Checked, no credits"),missing:local("卡片消失","Credit disappeared"),
+    expired:local("已过期","Expired"),external:local("已在其他位置使用","Redeemed elsewhere"),
     off:local("已关闭","Off"),waiting:local("等待符合条件的卡","Waiting for an eligible credit"),
     unavailable:local("请检查本机 Codex CLI 和账号是否一致","Check the local Codex CLI and matching account"),
     storage:local("记录不可用，已暂停","Storage unavailable, paused"),
@@ -245,7 +270,7 @@ function renderExtras(state){
     await api.autoReset(on);
   };
   $("autoLabel").textContent=local("自动使用 Codex 重置卡","Automatically redeem Codex reset credits");
-  $("autoInfo").textContent=status(auto.status)+" · "+local("需本机 Codex CLI 登录同一账号。只在到期前一小时内使用。","Requires the same signed-in local Codex CLI account. Only in the last hour before expiry.");
+  $("autoInfo").textContent=status(auto.status)+" · "+(auto.oauth?"ReadyCheck OAuth":"Codex CLI")+local(" · 仅到期前一小时内用卡"," · Only during the final hour")+(auto.check?" · "+formatDate(auto.check):"");
   $("autoSummary").textContent=local("执行记录","Redemption history")+" · "+auto.records.length;
   $("autoRecords").replaceChildren(...auto.records.map(r=>{
     const p=document.createElement("p");

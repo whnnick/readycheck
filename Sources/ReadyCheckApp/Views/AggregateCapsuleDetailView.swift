@@ -129,7 +129,7 @@ struct AggregateCapsuleDetailView: View {
                     }
                 }
             }
-            if let window = snapshot.windows.first(where: QuotaWindowPresentation.shouldShow),
+            if let window = model.capsulePeriod.resolve(in: snapshot.windows.filter(QuotaWindowPresentation.shouldShow)),
                NotchStatusView.ratio(for: window, snapshot: snapshot, now: now) != nil {
                 let values = QuotaMiniTrend.values(samples: model.quotaHistorySamples, providerID: snapshot.providerId,
                                                    windowID: window.id, now: now)

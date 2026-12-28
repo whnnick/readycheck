@@ -4,7 +4,7 @@ public enum WidgetSnoozePreference {
     public static let defaultsKey = "ReadyCheck.widgetSnoozedUntil.v1"
 
     public static func deadline(minutes: Int, now: Date = Date()) -> Date? {
-        guard [30, 60].contains(minutes) else { return nil }
+        guard [15, 30, 60].contains(minutes) else { return nil }
         return now.addingTimeInterval(TimeInterval(minutes * 60))
     }
 

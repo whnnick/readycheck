@@ -42,13 +42,25 @@ function normalizePrefs(input) {
   }
   return {
     balanceLimits,
-    lowPercent: Number.isFinite(prefs.lowPercent) && prefs.lowPercent>=0 && prefs.lowPercent<=100 ? prefs.lowPercent : null,
-    codexPeriod: prefs.codexPeriod==="7d"?"7d":"5h",
+    lowPercent: Number.isFinite(prefs.lowPercent)&&prefs.lowPercent>0&&prefs.lowPercent<=100 ? prefs.lowPercent : null,
+    customCLI:typeof prefs.customCLI==="string"&&path.isAbsolute(prefs.customCLI)&&path.basename(prefs.customCLI).toLowerCase()==="claude.exe"?prefs.customCLI:null,
+    recovery:prefs.recovery!==false,
+    expiryEnabled:prefs.expiryEnabled!==false,
+    expiryHours:Array.isArray(prefs.expiryHours)&&prefs.expiryHours.some(h=>[12,24,48,72].includes(h)) ?
+      [12,24,48,72].filter(h=>prefs.expiryHours.includes(h)):[12,24,48,72],
+    codexPeriod:["5h","7d"].includes(prefs.codexPeriod)?prefs.codexPeriod:"auto",
+    snoozeUntil:Number.isSafeInteger(prefs.snoozeUntil)&&prefs.snoozeUntil>Date.now()&&prefs.snoozeUntil<=Date.now()+3600000?prefs.snoozeUntil:0,
+    detailedPosition:Number.isSafeInteger(prefs.detailedPosition?.x)&&Number.isSafeInteger(prefs.detailedPosition?.y)?
+      {x:prefs.detailedPosition.x,y:prefs.detailedPosition.y}:null,
+    hideFullscreen:prefs.hideFullscreen!==false,
+    skippedVersion:typeof prefs.skippedVersion==="string"?prefs.skippedVersion:"",
+    autoUpdates:prefs.autoUpdates!==false,
     language: prefs.language === "en" ? "en" : "zh-CN",
     taskbarVisible: prefs.taskbarVisible===true,
     widgetVisible: Boolean(prefs.widgetVisible),
     widgetAlwaysOnTop: Boolean(prefs.widgetAlwaysOnTop),
-    widgetDisplayMode: prefs.widgetDisplayMode === "detailed" ? "detailed" : "capsule",
+    widgetDisplayMode: ["detailed","compact","solo"].includes(prefs.widgetDisplayMode)?prefs.widgetDisplayMode:"capsule",
+    soloService:Object.hasOwn(require("../capsule-model").names,prefs.soloService)?prefs.soloService:"codex",
     hiddenServices: Object.keys(require("../capsule-model").names).filter(id => Array.isArray(prefs.hiddenServices) && prefs.hiddenServices.includes(id)),
     position: Number.isSafeInteger(prefs.position?.x) && Number.isSafeInteger(prefs.position?.y)
       ? {x:prefs.position.x,y:prefs.position.y} : null,

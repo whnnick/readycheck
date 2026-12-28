@@ -20,6 +20,12 @@ final class AggregateCapsuleTests: XCTestCase {
             XCTAssertFalse(readings[0].caption.contains("%"), "The weekly number is only in the detail")
             XCTAssertEqual(readings[0].rings.count, 2)
             XCTAssertEqual(try XCTUnwrap(readings[0].rings[1]), 0.64, accuracy: 0.0001)
+            let saved = model.capsulePeriod
+            defer { model.capsulePeriod = saved }
+            model.capsulePeriod = .sevenDay
+            let weekly = AggregateServiceSummary.readings(model: model, now: now)[0]
+            XCTAssertEqual(weekly.primaryPeriod, "7d")
+            XCTAssertEqual(weekly.value, "64%")
             XCTAssertEqual(readings[2].caption, "CNY")
             XCTAssertFalse(readings[2].value.contains("%"))
             XCTAssertTrue(readings[2].rings.isEmpty, "Currency balance cannot masquerade as quota progress")

@@ -9,6 +9,7 @@ struct WidgetSnoozeMenu: View {
             Button(model.localization.text("widgetSnooze.resume")) { model.showFloatingWidget() }
         } else {
             Menu(model.localization.text("widgetSnooze.title")) {
+                Button(model.localization.text("widgetSnooze.fifteen")) { model.snoozeFloatingWidget(minutes: 15) }
                 Button(model.localization.text("widgetSnooze.thirty")) { model.snoozeFloatingWidget(minutes: 30) }
                 Button(model.localization.text("widgetSnooze.sixty")) { model.snoozeFloatingWidget(minutes: 60) }
             }

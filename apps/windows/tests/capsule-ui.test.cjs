@@ -51,13 +51,24 @@ app.whenReady().then(async()=>{
   }
   console.log(dir);
   await capture("collapsed");
+  assert.equal(await run('document.querySelectorAll(".dual").length'),1);
+  const inspect=code=>main.webContents.executeJavaScript(code);
+  assert.equal(await inspect('go({page:"overview",id:"deepseek"});byID("insight").innerText.includes("6.72") && document.querySelector(".quota-card").hidden'),true);
+  assert.equal(await inspect('go({page:"alerts"});byID("alerts").open && byID("alertOptions").querySelectorAll("input").length'),6);
+  assert.equal(await inspect('go({page:"overview",id:"codex"});document.querySelector(".quota-card").hidden'),false);
+  assert.equal(await inspect('consumedPercent(historySeries(currentState.quotaHistory)[0],Date.now()-3600000)'),14);
+  assert.equal(await inspect('consumedPercent(historySeries(currentState.quotaHistory.map((s,i)=>({...s,values:[{...s.values[0],resetAt:i}]})))[0],Date.now()-3600000)'),null);
+  assert.equal(await inspect('render({...currentState,quota:{...currentState.quota,tokenUsage:{dailyBuckets:[]}}});usageDataMode'),"official");
+  assert.equal(await inspect('byID("switchUsage").click();usageDataMode'),"local");
+  await inspect('render({...currentState,quota:{...currentState.quota,tokenUsage:null}})');
+
   await main.webContents.executeJavaScript('render({...currentState,prefs:{...currentState.prefs,language:"en"}})');
   for(const page of ["usage","settings","notifications","overview"]){
     const chinese=await main.webContents.executeJavaScript(`document.querySelector('#side [data-page="${page}"]').click(); document.body.innerText.split("\\n").filter(line=>/[一-鿿]/.test(line)&&line!=="中文")`);
     assert.deepEqual(chinese,[]);
   }
   await main.webContents.executeJavaScript('render({...currentState,prefs:{...currentState.prefs,language:"zh-CN"}})');
-  for (const [page,selector] of [["usage",".usage-card"],["notifications",".notification-history-card"],["settings",".settings-grid"],["overview","#connections"]]) {
+  for (const [page,selector] of [["usage",".usage-card"],["notifications",".notification-history-card"],["settings",".settings-grid"],["overview",".quota-card"]]) {
     const visible = await main.webContents.executeJavaScript(`document.querySelector('#side [data-page="${page}"]').click(); document.querySelector('${selector}').offsetHeight>0`);
     assert.equal(visible,true);
   }
@@ -66,11 +77,16 @@ app.whenReady().then(async()=>{
   const mainShot=await main.webContents.capturePage();
   fs.writeFileSync(path.join(dir,"main.png"),mainShot.resize({width:790}).toPNG());
   await run('document.querySelector(".meter").dispatchEvent(new PointerEvent("pointerover",{bubbles:true}))');
-  await wait(350);
+  await wait(480);
   assert.equal(win.getBounds().width,376);
   await run('document.querySelector(".meter").click()');
   await wait(100);
+  assert.equal(await run('!!pinned'),false);
+  await run('reading.querySelector("[data-op=pin]").click()');
   assert.equal(await run('pinned'),true);
+  await run('rail.querySelector("[data-id=muse]").dispatchEvent(new PointerEvent("pointerover",{bubbles:true}))');
+  await wait(450);
+  assert.equal(await run('selected'),"codex");
   assert.match(await run('reading.innerText'),/已用 62%/);
   assert.equal(await run('reading.querySelectorAll(".mini-trend i").length'),12);
   await capture("detail");
@@ -119,6 +135,24 @@ app.whenReady().then(async()=>{
   assert.equal(await run('rail.offsetHeight'),320);
   assert.equal(await run('rail.querySelector("[data-id=tripo] strong").textContent'),"0");
   await capture("five");
+  state.prefs.widgetDisplayMode="solo";
+  state.prefs.soloService="muse";
+  capsule.handle("reset");
+  capsule.sync(state);
+  win.webContents.send("readycheck:state",state);
+  await wait(180);
+  assert.equal(await run('rail.querySelectorAll(".meter").length'),1);
+  assert.equal(await run('rail.querySelector(".meter").dataset.id'),"muse");
+  assert.equal(win.getBounds().width,88);
+  await capture("solo");
+  state.prefs.widgetDisplayMode="compact";
+  capsule.sync(state);
+  win.setSize(330,220);
+  win.webContents.send("readycheck:state",state);
+  await wait(180);
+  assert.equal(await run('document.querySelector("#widgetRoot").offsetWidth'),330);
+  assert.equal(await run('document.querySelector("#quotaContent").firstElementChild.textContent'),"Codex");
+  await capture("compact");
   state.prefs.taskbarVisible=true;
   state.prefs.widgetVisible=false;
   state.prefs.widgetDisplayMode="detailed";

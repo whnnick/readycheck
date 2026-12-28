@@ -2,6 +2,7 @@
 
 | Channel / 通道 | Current version / 当前版本 | Evidence / 入口 |
 | --- | --- | --- |
+| [Parity / 双端对照](PARITY.md) | 0.8.3-dev.1 | [Plan](versions/0.8.3/PLAN.md) / [计划](versions/0.8.3/PLAN.zh-CN.md) · [QA](versions/0.8.3/QA.md) / [验收](versions/0.8.3/QA.zh-CN.md) · [Evidence / 核对记录](versions/0.8.3/PARITY.md) |
 | Windows development / Windows 开发版 | 0.8.1-dev.1 | [Checks](versions/0.8.1/QA.md) / [检查](versions/0.8.1/QA.zh-CN.md) |
 | macOS + Windows | 0.8.2 | [Plan](versions/0.8.2/PLAN.md) / [计划](versions/0.8.2/PLAN.zh-CN.md) · [Checks](versions/0.8.2/QA.md) / [检查](versions/0.8.2/QA.zh-CN.md) |
 | Mac package / Mac 安装包 | **0.8.2** | [Mac checks](versions/0.8.2/QA.md) / [本机验收](versions/0.8.2/QA.zh-CN.md) |

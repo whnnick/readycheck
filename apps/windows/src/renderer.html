@@ -13,7 +13,7 @@
       <button data-page="usage">用量</button>
       <button data-page="notifications">通知记录</button>
       <button data-page="settings">设置</button>
-      <small>Windows · 0.8.2</small>
+      <small>Windows · 0.8.3-dev.1</small>
     </nav>
     <main class="app-shell">
       <section class="hero glass">
@@ -26,6 +26,10 @@
         <span class="status-pill" id="connectionStatus">未连接</span>
       </section>
 
+      <section id="updateNotice" class="glass panel" hidden></section>
+      <form id="callback" hidden><input type="password" autocomplete="off" required><button></button><output></output><button type="button"></button></form>
+      <div id="services"></div>
+      <section id="insight" class="glass panel" hidden></section>
       <section class="toolbar glass">
         <button id="releaseButton">检查更新</button>
         <label class="switch-row">
@@ -39,11 +43,13 @@
         <label class="select-row">
           <span>组件样式</span>
           <select id="widgetDisplayMode">
-            <option value="capsule">气泡</option>
+            <option value="capsule">聚合胶囊</option>
+            <option value="solo">悬浮胶囊</option>
+            <option value="compact">精简卡片</option>
             <option value="detailed">详细</option>
           </select>
         </label>
-        <label class="switch-row"><input type="checkbox" id="taskbarVisible"><span>底部任务栏</span></label>
+        <select id="soloService" aria-label="Service" hidden></select><label class="switch-row"><input type="checkbox" id="taskbarVisible"><span>底部任务栏</span></label>
         <label class="switch-row"><input type="checkbox" id="loginItem"><span>登录时启动</span></label>
         <small id="taskbarNote" hidden></small>
         <button id="resetWidgetButton">重置位置</button>
@@ -53,10 +59,10 @@
         <h2>连接与快捷显示</h2>
         <div id="serviceList"></div>
         <div class="quick-options">
-          <label>Codex <select id="period"><option>5h</option><option>7d</option></select></label>
+          <label>Codex <select id="period"><option value="auto">Auto</option><option>5h</option><option>7d</option></select></label>
           <details id="alerts"><summary>低额与恢复提醒</summary>
-            <form id="alertForm">
-              <label>Codex % <input type="number" min="0" max="100" name="lowPercent" placeholder="关闭"></label>
+            <div id="alertOptions"></div><form id="alertForm">
+              <label>Codex % <select name="lowPercent"><option value="">关闭</option><option>5</option><option>10</option><option>20</option></select></label>
               <label>DeepSeek CNY <input type="number" name="CNY" min="0" step=".01" placeholder="关闭"></label>
               <label>USD <input type="number" name="USD" min="0" step=".01" placeholder="关闭"></label>
               <button>保存</button>
@@ -95,7 +101,7 @@
             <p class="muted" id="usageDescription">柱形表示每个时段检测到的额度下降，单位为百分点。</p>
           </div>
           <div class="usage-heading-actions">
-            <span class="local-badge" id="usageSourceBadge">本地记录</span>
+            <button id="switchUsage" hidden></button><span class="local-badge" id="usageSourceBadge">本地记录</span>
             <div class="segmented-control" id="usageRange" aria-label="趋势时间范围">
               <button data-usage-range="1" class="active">24 小时</button>
               <button data-usage-range="7">7 天</button>
@@ -113,13 +119,13 @@
             <p class="muted" id="notificationHistorySubtitle">记录本机额度与 Credits 提醒的投递结果。</p>
           </div>
           <div class="notification-history-actions">
-            <span class="local-badge" id="notificationHistoryBadge">本机记录</span>
+            <button id="switchUsage" hidden></button><span class="local-badge" id="notificationHistoryBadge">本机记录</span>
             <button id="notificationTestButton">测试通知</button>
             <button id="notificationSettingsButton">通知设置</button>
             <button id="notificationHistoryOpenButton" hidden>查看全部</button>
           </div>
         </div>
-        <div id="notificationHistoryList"></div>
+        <select id="historyFilter" aria-label="Filter"></select> <span id="rules"></span><div id="notificationHistoryList"></div>
       </section>
 
       <section class="glass panel" id="automation">
@@ -127,7 +133,7 @@
         <p class="muted" id="autoInfo"></p>
         <details><summary id="autoSummary"></summary><div id="autoRecords"></div></details>
       </section>
-      <section class="settings-grid">
+      <div id="extraPrefs"></div><section class="settings-grid">
         <article class="glass panel">
           <h2>Codex</h2>
           <div class="account-row">
@@ -137,7 +143,7 @@
               <button id="disconnectButton">断开</button>
             </div>
           </div>
-          <p id="oauthStatusText" class="muted">Windows 预览版通过 Codex OAuth 授权，token 使用 Electron safeStorage 加密保存。刷新只读取用量数据，不调用模型。</p>
+          <p id="oauthStatusText" class="muted">通过 Codex OAuth 授权，token 使用 Electron safeStorage 加密保存。刷新只读取用量数据，不调用模型。</p>
         </article>
 
         <article class="glass panel">
@@ -152,7 +158,7 @@
           <p id="refreshHelp" class="muted">ReadyCheck 运行时每分钟自动刷新，也可手动刷新。刷新只读取用量。</p>
         </article>
       </section>
-    </main>
+    <section class="glass panel" id="catalog"></section></main>
     <dialog id="notificationHistoryDialog" class="notification-history-dialog glass">
       <header>
         <h2 id="notificationHistoryDialogTitle">通知记录</h2>
@@ -164,6 +170,7 @@
     <script src="./language.js"></script>
     <script src="./capsule-model.js"></script>
     <script src="./capsule.js"></script>
+    <script src="./dashboard.js"></script>
     <script src="./renderer.js"></script>
   </body>
 </html>

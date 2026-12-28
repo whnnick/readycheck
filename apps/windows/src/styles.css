@@ -670,7 +670,7 @@ button.usage-metric.selected {
   font-size: 13px;
 }
 
-[data-surface="widget"][data-widget-mode="minimal"] .details-grid {
+[data-surface="widget"][data-widget-mode="compact"] .details-grid {
   display: none;
 }
 
@@ -752,6 +752,7 @@ body:not([data-page="usage"]) .usage-card,
 body:not([data-page="notifications"]) .notification-history-card,
 body:not([data-page="settings"]) .settings-grid,
 body:not([data-page="settings"]) .toolbar,
+body[data-page="overview"][data-connected="true"] #connections,
 body:not([data-page="overview"]):not([data-page="settings"]) #connections,
 body[data-page="overview"] #serviceHint,
 body[data-page="overview"] .quick-options {display:none}
@@ -776,3 +777,33 @@ body[data-page="overview"] .quick-options {display:none}
   .bottom-strip #rail .meter {color:#161616}
   .bottom-strip #rail .meter:hover {background:#0001}
 }
+
+body:not([data-page="overview"]) :is(#services,#insight),
+body:not([data-page="settings"]) :is(#extraPrefs,#catalog),
+#callback[hidden],#insight[hidden],.quota-card[hidden] {display:none}
+#services,#extraPrefs,#alertOptions,#callback {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#callback input {flex:1;min-width:240px}
+#services [aria-pressed=true] {background:var(--accent);color:#fff}
+#insight p,#catalog p {margin:6px 0;line-height:1.5}
+#insight progress {width:100%}
+#insight button,#updateNotice button {margin-right:6px}
+#alertOptions {padding:10px 0}
+#alertOptions label,#extraPrefs label {display:flex;align-items:center;gap:5px}
+.connection {flex-wrap:wrap}
+.connection span:not(.gauge) {overflow-wrap:anywhere;flex:1;min-width:90px}
+#rail[data-edge=left] {border-radius:0 24px 24px 0}
+#rail[data-edge=right] {border-radius:24px 0 0 24px}
+.gauge.dual::before {background:conic-gradient(#9da7b3 var(--week),#363638 0);border:1.5px solid #1e1e1e}
+.gauge.dual::after {content:"";background:#1e1e1e;inset:5px;position:absolute;z-index:-1;border-radius:50%}
+.gauge.dual img {width:65%;height:65%}
+.widget-header {-webkit-app-region:drag}
+.widget-header button {-webkit-app-region:no-drag}
+#reading footer button {padding:5px 8px}
+[data-widget-mode="solo"] .widget {display:none}
+[data-widget-mode="solo"] #bubble {display:flex;height:100vh;-webkit-app-region:no-drag;user-select:none}
+[data-widget-mode="solo"] #rail:not([data-edge=left]):not([data-edge=right]) {border-radius:44px}
+[data-widget-mode="solo"] #rail:not([data-edge=left]):not([data-edge=right]) .gauge {width:34px;height:34px}
+[data-widget-mode="solo"] #rail:is([data-edge=left],[data-edge=right]) strong {font-size:11px}
+[data-widget-mode="solo"] #rail:is([data-edge=left],[data-edge=right]) .gauge {width:22px;height:22px}
+#rail {transition:border-radius .15s}
+@media(prefers-reduced-motion:reduce){#rail {transition:none}}

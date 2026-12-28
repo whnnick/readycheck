@@ -27,7 +27,7 @@ class CodexUsageClient {
     }
 
     const response = await this.fetchImpl(this.endpoint, {
-      method: "GET",
+      method: "GET", signal:AbortSignal.timeout(20000),
       headers
     });
     if (!response.ok) {
@@ -58,7 +58,7 @@ class CodexUsageClient {
     }
 
     const response = await this.fetchImpl(this.resetCreditsEndpoint, {
-      method: "GET",
+      method: "GET", signal:AbortSignal.timeout(20000),
       headers
     });
     if (!response.ok) {

@@ -50,7 +50,7 @@ class Taskbar {
     this.ranges=[];
   }
   sync(state){
-    const items=state.prefs.taskbarVisible ? rows(state) : [];
+    const items=state.prefs.taskbarVisible && !state.snoozed ? rows(state) : [];
     this.width=items.length*76;
     if(!this.width){
       this.stop();

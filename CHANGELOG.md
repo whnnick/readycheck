@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.3-dev.1 - 2026-12-28
+
+- Align usage accounting, reminders, widgets and account checks. [Cross-platform parity](docs/PARITY.md)
+
 ## 0.8.2 - 2026-12-28
 
 - Windows gains a desktop capsule and optional taskbar strip. Both platforms show hourly Codex consumption and support Tripo Studio web credits. [Release notes](docs/versions/0.8.2/RELEASE_NOTES.md)
