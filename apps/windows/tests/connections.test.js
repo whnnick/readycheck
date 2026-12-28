@@ -11,6 +11,16 @@ class BrowserWindow extends EventEmitter {
   constructor({webPreferences}){
     super();
     assert.equal(webPreferences.sandbox,true);
+    if(webPreferences.partition==="persist:readycheck-muse"){
+      this.webContents=Object.assign(new EventEmitter(),{
+        session:{flushStorageData(){},cookies:{flushStore:async()=>{this.flushed=true;}}},
+        setWindowOpenHandler(){},isLoadingMainFrame:()=>this.loading,
+        getURL:()=>"https://muse.ai/",
+        executeJavaScript:async()=>JSON.stringify({actionID:"a".repeat(40),flight:'1:{"subscription":{"usage":{"percentUsed":30}}}'})
+      });
+      this.loadURL=async()=>{this.loading=true;};
+      return;
+    }
     assert.equal(webPreferences.partition,"persist:readycheck-tripo-studio");
     this.webContents=Object.assign(new EventEmitter(),{
       session:{setPermissionRequestHandler(){}},setWindowOpenHandler(){},
@@ -32,6 +42,26 @@ const {Connections} = require("../src/services/connections");
 const service = new Connections(dir,{},()=>{});
 delete require.cache[electron];
 async function check() {
+  const restored=new Connections(dir,{museEnabled:true},()=>{});
+  restored.openMuse(false);
+  const win=restored.museWindow;
+  restored.refresh();
+  assert.equal(restored.data.muse?.error,undefined,"loading must not be treated as signed out");
+  win.loading=false;
+  win.webContents.emit("did-fail-load",{},-106,"offline","https://muse.ai/",true);
+  restored.refresh();
+  assert(win.loading,"failed startup must reload once online");
+  win.loading=false;
+  win.webContents.emit("did-stop-loading");
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(restored.data.muse.windows[0].remainingRatio,.7);
+  assert(win.flushed);
+  win.webContents.executeJavaScript=async()=>JSON.stringify({error:"loginRequired"});
+  await restored.read("muse");
+  assert.equal(restored.data.muse.error,"login");
+  await restored.act("muse","disconnect");
+  assert.equal(cleared,"persist:readycheck-muse");
+  assert.equal(restored.data.muse,undefined);
   await service.act("tripo","connect");
   const web=service.studio.window.webContents;
   web.emit("did-finish-load");
@@ -69,7 +99,9 @@ async function check() {
   await pending;
   assert.equal(service.data.deepseek,undefined);
   assert.equal(fs.existsSync(service.file),false);
+  service.enabled.muse=true;
   service.museWindow={hide(){},webContents:{
+    session:{flushStorageData(){},cookies:{flushStore:async()=>{}}},
     isLoadingMainFrame:()=>false,getURL:()=>"https://muse.ai/",
     executeJavaScript:async script=>{
       new Function("return "+script);

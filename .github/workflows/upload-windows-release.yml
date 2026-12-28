@@ -63,6 +63,9 @@ jobs:
       - name: Check isolated Windows shell and sign-in startup
         run: npm run smoke:shell
 
+      - name: Verify persistent Muse partition and encrypted Windows credentials across processes
+        run: npm run smoke:restart
+
       - name: Check Electron network stack
         run: npm run smoke:network
 

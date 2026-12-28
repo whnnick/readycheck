@@ -149,7 +149,7 @@ struct DeepSeekConnectionControls: View {
                 }
             }.disabled(connection.isBusy)
             if connection.credentialError {
-                Text(text("已有凭据暂时无法访问，不代表账号已退出。请重试并在系统提示中允许访问。", "Saved credentials are temporarily inaccessible; this does not mean you signed out. Retry and allow access in the system prompt."))
+                Text(LocalizationService(language: language).text(connection.credentialMessage))
                     .font(.caption).foregroundStyle(.orange)
             }
             if connection.error != nil && connection.isConnected {

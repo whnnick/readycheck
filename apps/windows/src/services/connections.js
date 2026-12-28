@@ -33,6 +33,15 @@ class Connections {
 
   async read(id, key) {
     if (this.pending[id] && !key) return;
+    if (id === "muse") {
+      if (!this.enabled.muse) return;
+      if (!this.museWindow || this.museWindow.isDestroyed?.()) {
+        this.museWindow = null;
+        return this.openMuse(false);
+      }
+      if (this.museWindow.webContents.isLoadingMainFrame()) return;
+      if (this.museLoadFailed) return this.loadMuseHome(this.museWindow);
+    }
     const request = this.pending[id] = Symbol();
     try {
       let result;
@@ -55,7 +64,8 @@ class Connections {
         result.trends=result.balances.map(b=>({unit:b.unit,ranges:[1,7,30].map(days=>trend(readings,b.unit,days,result.at))}));
       } else if (id === "muse") {
         const web = this.museWindow?.webContents;
-        if (!web || web.isLoadingMainFrame() || new URL(web.getURL()).origin !== "https://muse.ai") throw Error("login");
+        if (!web.getURL()) return;
+        if (new URL(web.getURL()).origin !== "https://muse.ai") throw Error("login");
         const script = "(async cachedActionID=>{" + museScript + "\n})(" + JSON.stringify(this.action || "") + ")";
         const response = JSON.parse(await web.executeJavaScript(script));
         if (this.pending[id] !== request) return;
@@ -63,6 +73,10 @@ class Connections {
         if (!/^[a-f0-9]{40,64}$/.test(response.actionID)) throw Error("format");
         this.action = response.actionID;
         result = model.muse(JSON.parse(response.flight.slice(2)).subscription);
+        // Commit the persistent partition promptly, including before a Windows shutdown.
+        web.session.flushStorageData();
+        await web.session.cookies.flushStore();
+        if (this.pending[id] !== request) return;
         this.museWindow.hide();
       } else {
         const account = await this.status();
@@ -95,6 +109,21 @@ class Connections {
     }
   }
 
+  loadMuseHome(win) {
+    this.museLoadFailed = false;
+    win.loadURL("https://muse.ai/").catch(error=>{
+      if (error.code !== "ERR_ABORTED") this.museFailed(win);
+    });
+  }
+
+  museFailed(win) {
+    if (this.museWindow !== win || this.museLoadFailed) return;
+    this.museLoadFailed = true;
+    delete this.pending.muse;
+    this.data.muse = {error:"failed"};
+    this.change();
+  }
+
   openMuse(show) {
     if (!this.museWindow) {
       const win = this.museWindow = new BrowserWindow({width:920,height:740,show:false,
@@ -105,22 +134,28 @@ class Connections {
           .some(host=>url.hostname===host || url.hostname.endsWith("."+host));
       };
       win.webContents.setWindowOpenHandler(({url})=>{
-        if (allowed(url)) win.loadURL(url).catch(()=>this.read("muse"));
+        if (allowed(url)) win.loadURL(url).catch(error=>{if(error.code!=="ERR_ABORTED")this.museFailed(win);});
         return {action:"deny"};
       });
       for (const event of ["will-navigate","will-redirect"]) {
         win.webContents.on(event,e=>{if(!allowed(e.url))e.preventDefault();});
       }
       win.webContents.on("did-start-navigation",(_e,_url,inPage,main)=>{
-        if (main && !inPage) {
+        if (main && !inPage && win === this.museWindow) {
+          this.museLoadFailed = false;
           delete this.pending.muse;
           delete this.data.muse;
           this.change();
         }
       });
-      win.webContents.on("did-finish-load",()=>this.read("muse"));
+      win.webContents.on("did-fail-load",(_event,code,_description,_url,main)=>{
+        if (main && code !== -3) this.museFailed(win);
+      });
+      win.webContents.on("did-stop-loading",()=>{
+        if (win === this.museWindow && !this.museLoadFailed) this.read("muse");
+      });
       win.on("close",e=>{if(this.museWindow){e.preventDefault();win.hide();this.read("muse");}});
-      win.loadURL("https://muse.ai/").catch(()=>this.read("muse"));
+      this.loadMuseHome(win);
     }
     if (show) {
       this.museWindow.show();
@@ -255,6 +290,7 @@ class Connections {
 
   closeMuse() {
     const win = this.museWindow;
+    delete this.pending.muse;
     this.museWindow = null;
     win?.destroy();
   }

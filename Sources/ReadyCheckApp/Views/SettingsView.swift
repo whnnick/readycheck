@@ -239,7 +239,7 @@ struct SettingsView: View {
                 Text(model.language == .zhCN ? "通过 API Key 连接，查看 API 账户余额、赠送与充值分项及本机余额记录。" : "Connect with an API key to view API account balances, granted and topped-up funds, and local readings.")
                     .foregroundStyle(.secondary)
                 if deepSeek.credentialError {
-                    Text(model.language == .zhCN ? "已有凭据暂时无法访问，不代表账号已退出。请重试读取并在系统提示中授权。" : "Saved credentials are temporarily inaccessible; this does not mean you signed out. Retry and allow access in the system prompt.")
+                    Text(model.localization.text(deepSeek.credentialMessage))
                         .font(.callout).foregroundStyle(.orange)
                     Button(model.language == .zhCN ? "重试读取凭据" : "Retry credential access") { Task { await deepSeek.retryCredentialRead() } }
                         .buttonStyle(.borderedProminent).disabled(deepSeek.isBusy)

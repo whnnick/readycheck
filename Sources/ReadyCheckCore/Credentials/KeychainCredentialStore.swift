@@ -11,12 +11,24 @@ public struct KeychainCredentialStore: CredentialStore {
         self.allowsInteraction = allowsInteraction
     }
 
+    private var usesBridge: Bool {
+        service == "com.readycheck.credentials" &&
+            Bundle.main.object(forInfoDictionaryKey: "CredentialPeer") != nil
+    }
+
     public func allowingInteraction() -> KeychainCredentialStore {
         KeychainCredentialStore(service: service, allowsInteraction: true)
     }
 
     public func loadCredential(for key: CredentialKey) async throws -> String? {
         try await Self.perform {
+            if usesBridge {
+                guard let data = try CredentialBridge.request(key, operation: "load", interactive: allowsInteraction) else { return nil }
+                guard let credential = String(data: data, encoding: .utf8) else {
+                    throw KeychainCredentialStoreError.invalidCredentialData
+                }
+                return credential
+            }
             if allowsInteraction { return try loadSynchronously(for: key) }
             return try KeychainReadInteraction.withoutPrompt {
                 try loadSynchronously(for: key)
@@ -45,7 +57,11 @@ public struct KeychainCredentialStore: CredentialStore {
     }
 
     public func saveCredential(_ credential: String, for key: CredentialKey) async throws {
-        try await Self.perform { try saveSynchronously(credential, for: key) }
+        try await Self.perform {
+            if usesBridge {
+                _ = try CredentialBridge.request(key, operation: "save", data: Data(credential.utf8))
+            } else { try saveSynchronously(credential, for: key) }
+        }
     }
 
     private func saveSynchronously(_ credential: String, for key: CredentialKey) throws {
@@ -71,7 +87,11 @@ public struct KeychainCredentialStore: CredentialStore {
     }
 
     public func removeCredential(for key: CredentialKey) async throws {
-        try await Self.perform { try removeSynchronously(for: key) }
+        try await Self.perform {
+            if usesBridge {
+                _ = try CredentialBridge.request(key, operation: "remove")
+            } else { try removeSynchronously(for: key) }
+        }
     }
 
     private func removeSynchronously(for key: CredentialKey) throws {
@@ -125,4 +145,19 @@ enum KeychainReadInteraction {
 public enum KeychainCredentialStoreError: Error, Equatable, Sendable {
     case unexpectedStatus(OSStatus)
     case invalidCredentialData
+
+    public var messageKey: String {
+        switch self {
+        case .unexpectedStatus(errSecAuthFailed), .unexpectedStatus(errSecInteractionNotAllowed),
+             .unexpectedStatus(errSecUserCanceled):
+            var keychain: SecKeychain?
+            var status: SecKeychainStatus = 0
+            if SecKeychainCopyDefault(&keychain) == errSecSuccess,
+               SecKeychainGetStatus(keychain, &status) == errSecSuccess,
+               status & UInt32(kSecUnlockStateStatus) == 0 { return "oauth.error.keychainLocked" }
+            return "oauth.error.keychainUnavailable"
+        case .invalidCredentialData: return "oauth.error.credentialInvalid"
+        default: return "oauth.error.keychainService"
+        }
+    }
 }

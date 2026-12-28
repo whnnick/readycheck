@@ -79,14 +79,15 @@ function renderConnections(state) {
       (i.resetAt && id!=="codex" ? " · "+local("重置 ","Reset ")+formatDate(i.resetAt):"")+
       (i.granted!=null ? " · "+local("赠送 ","Granted ")+i.granted+local(" · 充值 "," · Paid ")+i.paid:"")).join(" · ");
     const enabled = state.enabled?.[id];
+    const restoring = id==="muse" && enabled && !reason && !row;
     const action = (id==="deepseek" ? local(row?"更换密钥":"输入密钥",row?"Change key":"API key") : local("登录","Sign in"));
     return `<div class="connection" data-id="${id}">
       <label><input type="checkbox" ${state.prefs.hiddenServices.includes(id)?"":"checked"}>${mark(row||{id})}${name}</label>
-      <span>${escapeHTML(error||summary||(row?local("等待读数","Waiting"):local("未连接","Disconnected")))}</span>
+      <span>${escapeHTML(error||summary||(restoring?local("正在恢复会话","Restoring session"):row?local("等待读数","Waiting"):local("未连接","Disconnected")))}</span>
       ${id==="claude"?'<button data-action="choose">'+local("选择 CLI","Choose CLI")+'</button>':""}
       ${id==="claude"&&state.services?.claude?.session?'<button data-action="stop">'+local("停止读取","Stop reading")+'</button>':""}
       ${id==="claude"&&row&&!state.services?.claude?.session ? '<button data-action="session">'+local("启动会话","Start session")+'</button>':""}
-      ${!row||id==="deepseek"?'<button data-action="connect">'+action+'</button>':""}
+      ${(!row&&!restoring)||id==="deepseek"?'<button data-action="connect">'+action+'</button>':""}
       ${row||enabled?'<button data-action="disconnect">'+local("断开","Disconnect")+'</button>':""}</div>`;
   }).join("");
 }

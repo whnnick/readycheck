@@ -38,3 +38,4 @@ Native notch, menu bar, Spaces, taskbar, tray and credential stores may differ. 
 | RC22 | 双语、键盘和服务目录 / Languages, keyboard and catalog | Sources/ReadyCheckApp/Views/ServiceCatalogView.swift | apps/windows/src/dashboard.js |
 | RC23 | 登录自启动和后台入口 / Launch at sign-in and background access | Sources/ReadyCheckApp/App/LaunchAtLoginInstallation.swift | apps/windows/src/main.js |
 | RC24 | 版本检查及跳过 / Updates and skip | Sources/ReadyCheckCore/Updates/UpdateChecker.swift | apps/windows/src/services/updates.js |
+| RC25 | 升级及重启后恢复凭据 / Credential continuity | Sources/ReadyCheckCore/Credentials/CredentialBridge.swift | apps/windows/src/services/token-store.js |

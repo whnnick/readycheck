@@ -1,5 +1,7 @@
 # 发布流程
 
+每次发布前运行 `scripts/test_credential_upgrade.sh` 和 Windows `npm run smoke:restart`。正式包对照 `macos/CredentialService/release.cdhash` 检查组件。身份变化时先查证书、编译器和组件改动，验证新旧权限迁移后才可调整基准。
+
 [双端功能对照表](PARITY.md) Windows 工作流勾选 checks_only 可单独运行测试，不上传安装包。每版逐行核对，更新对应版本的 PARITY.md。发布前运行 `node scripts/check_parity.cjs --release`.
 
 每次用户可见变更都要同步检查 macOS 与 Windows 的行为、入口、文案和验证证据。共享功能在同一版本交付，平台专属差异和缺少的真机验收写入对应版本的功能检查。

@@ -19,7 +19,7 @@ EXECUTABLE_TARGET="${MACOS_DIR}/ReadyCheckApp"
 ICONSET_DIR="${BUILD_DIR}/ReadyCheck.iconset"
 ICON_SOURCE="${BUILD_DIR}/ReadyCheckIcon1024.png"
 ICON_ARCHIVE="${BUILD_DIR}/ReadyCheck.icns"
-VERSION="0.8.3"
+VERSION="0.8.4"
 BUILD_VERSION="${VERSION}"
 SWIFT_PRODUCT_ARGS=(--product ReadyCheckApp)
 case "${1:-}" in
@@ -144,7 +144,7 @@ if [[ "${SIGNING_IDENTITY}" == "-" ]]; then
     echo "Warning: no stable signing identity found; using ad-hoc signing." >&2
     codesign --force --deep --sign - --no-strict "${APP_DIR}" >/dev/null
 else
-    codesign --force --deep --sign "${SIGNING_IDENTITY}" --timestamp=none --no-strict "${APP_DIR}" >/dev/null
+    "${SCRIPT_DIR}/embed_credentials.sh" "${APP_DIR}" "${SIGNING_IDENTITY}"
 fi
 codesign --verify --deep --strict "${APP_DIR}"
 xattr -cr "${APP_DIR}"

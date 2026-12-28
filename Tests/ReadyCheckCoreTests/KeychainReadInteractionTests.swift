@@ -3,6 +3,11 @@ import Security
 @testable import ReadyCheckCore
 
 final class KeychainReadInteractionTests: XCTestCase {
+    func testUnavailableServiceAndInvalidPayloadDoNotRequestPermission() {
+        XCTAssertEqual(KeychainCredentialStoreError.unexpectedStatus(errSecNotAvailable).messageKey, "oauth.error.keychainService")
+        XCTAssertEqual(KeychainCredentialStoreError.invalidCredentialData.messageKey, "oauth.error.credentialInvalid")
+    }
+
     func testRestoresInteractionAfterSuccessAndFailure() throws {
         for initial in [true, false] {
             for fails in [true, false] {

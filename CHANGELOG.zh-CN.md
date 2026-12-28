@@ -1,5 +1,9 @@
 # 更新日志
 
+## 0.8.4 - 2026-12-28
+
+- 修复 Windows 启动时 Muse 尚未加载就提示登录的问题。Mac 使用固定签名的凭据组件，减少升级后重复授权。 [发布说明](docs/versions/0.8.4/RELEASE_NOTES.zh-CN.md)
+
 ## 0.8.3 - 2026-12-28
 
 - 两端都可以为 Codex 胶囊选择自动、5h 或 7d，临时隐藏 15、30 或 60 分钟。Windows 补齐用量对比、提醒和账号隔离。 [发布说明](docs/versions/0.8.3/RELEASE_NOTES.zh-CN.md)

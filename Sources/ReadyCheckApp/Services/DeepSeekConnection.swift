@@ -21,6 +21,7 @@ final class DeepSeekConnection {
     private(set) var error: DeepSeekBalanceError?
     private(set) var connectError: DeepSeekBalanceError?
     private(set) var credentialError = false
+    private(set) var credentialMessage = "oauth.error.keychainUnavailable"
     private(set) var refreshOutcome: RefreshOutcome?
 
     init(store: any CredentialStore = KeychainCredentialStore(), client: DeepSeekBalanceClient = DeepSeekBalanceClient(),
@@ -108,6 +109,7 @@ final class DeepSeekConnection {
                 catch { history = []; historyError = true }
             }
         } catch {
+            credentialMessage = (error as? KeychainCredentialStoreError)?.messageKey ?? "oauth.error.credentialInvalid"
             credentialError = true
             refreshOutcome = .failed
             connectionID = nil

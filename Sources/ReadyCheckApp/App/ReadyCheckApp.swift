@@ -1083,17 +1083,13 @@ final class ReadyCheckAppModel {
     }
 
     private func codexOAuthMessage(for error: Error) -> String {
+        if error is DecodingError { return localization.text("oauth.error.credentialInvalid") }
         if error is URLError {
             return localization.text("oauth.error.network")
         }
 
         if let keychainError = error as? KeychainCredentialStoreError {
-            switch keychainError {
-            case let .unexpectedStatus(status) where isLockedKeychainStatus(Int(status)):
-                return localization.text("oauth.error.keychainUnavailable")
-            case .unexpectedStatus, .invalidCredentialData:
-                return localization.text("oauth.error.credentialStorageFailed")
-            }
+            return localization.text(keychainError.messageKey)
         }
 
         guard let oauthError = error as? CodexOAuthError else {
@@ -1120,8 +1116,8 @@ final class ReadyCheckAppModel {
         case .invalidTokenResponse:
             return localization.text("oauth.error.invalidTokenResponse")
         case let .credentialStorageFailed(statusCode):
-            if let statusCode, isLockedKeychainStatus(statusCode) {
-                return localization.text("oauth.error.keychainUnavailable")
+            if let statusCode, let code = Int32(exactly: statusCode), [errSecAuthFailed, errSecInteractionNotAllowed, errSecNotAvailable, errSecUserCanceled].contains(code) {
+                return localization.text(KeychainCredentialStoreError.unexpectedStatus(code).messageKey)
             }
             guard let statusCode else {
                 return localization.text("oauth.error.credentialStorageFailed")
@@ -1143,12 +1139,6 @@ final class ReadyCheckAppModel {
             .filter { !$0.isEmpty }
             .joined(separator: " ")
         return String(singleLine.prefix(240))
-    }
-
-    private func isLockedKeychainStatus(_ status: Int) -> Bool {
-        status == Int(errSecAuthFailed)
-            || status == Int(errSecInteractionNotAllowed)
-            || status == Int(errSecNotAvailable)
     }
 
     private func isCredentialStorageError(_ error: Error) -> Bool {

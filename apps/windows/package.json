@@ -1,6 +1,6 @@
 {
   "name": "@readycheck/windows",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "private": true,
   "description": "ReadyCheck Windows desktop client.",
   "main": "src/main.js",
@@ -11,6 +11,7 @@
     "smoke:capsule": "electron tests/capsule-ui.test.cjs",
     "smoke:ui": "node tests/ui-behavior.test.js",
     "smoke:shell": "electron tests/native-shell.test.cjs",
+    "smoke:restart": "node tests/restart.test.cjs",
     "smoke:network": "electron tests/electron-network.test.cjs",
     "package:win": "electron-packager . ReadyCheck --platform=win32 --arch=x64 --icon=src/readycheck.ico --out=../../dist/windows --overwrite --asar --prune=true --ignore='^/(tests|node_modules)($|/)'"
   },
