@@ -4,6 +4,10 @@
 
 Add a row for each shared feature. For each release, create a new versioned PARITY.md with the full version, reset all results to OPEN and check each platform before marking PASS. Record actual results in versioned QA.
 
+功能测试通过但实机覆盖有限时，在第五列标 LIMITED，并在两种语言的 QA 表中按编号列出已验证行为和未覆盖范围。失败或未检查的行为保留 OPEN。
+
+Use LIMITED in column five for passing functional checks with live limitations. Record the tested behavior and outstanding scope by ID in both QA tables. Keep failed or unchecked behavior OPEN.
+
 系统差异仅限 macOS 刘海、菜单栏、钥匙串、空间管理和 Windows 任务栏、托盘、系统加密等原生实现。可见性、连接、刷新、读数和提醒规则仍需对齐。
 
 Native notch, menu bar, Spaces, taskbar, tray and credential stores may differ. Visibility, connection, refresh, readings and alert behavior remain shared.

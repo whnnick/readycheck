@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.3 - 2026-12-28
+
+- Choose Auto, 5h or 7d for the Codex capsule and snooze it for 15, 30 or 60 minutes on either desktop. Windows improves usage comparisons, alerts and account isolation. [Release notes](docs/versions/0.8.3/RELEASE_NOTES.md)
+
 ## 0.8.3-dev.1 - 2026-12-28
 
 - Align usage accounting, reminders, widgets and account checks. [Cross-platform parity](docs/PARITY.md)

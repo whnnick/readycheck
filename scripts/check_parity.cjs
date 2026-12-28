@@ -18,9 +18,15 @@ const release=process.argv.includes("--release")||!version.includes("-");
 if (!evidence.startsWith("# "+version+" ") || required.length<24 || results.length!==required.length ||
     new Set(required.map(r=>r[0])).size!==required.length) throw Error("Missing or outdated cross-platform checklist");
 for(const [i,[key,feature,mac,win]] of required.entries()){
-  const [id,m,w,proof]=results[i];
+  const [id,m,w,proof,scope]=results[i];
+  if(scope==="LIMITED"){
+    for(const name of ["QA.md","QA.zh-CN.md"]){
+      const row=ids(read(directory+name)).find(r=>r[0]===key);
+      if(!row?.[1]||!row[2])throw Error("Missing evidence or live limitations for "+key+" in "+name);
+    }
+  }
   if(key!=="RC"+String(i+1).padStart(2,"0")||!feature||!mac||!win||id!==key||!proof?.match(/^Tests\/.+Tests\.swift,apps\/windows\/tests\/.+\.test\.c?js$/)||![m,w].every(s=>s==="PASS"||(!release&&s==="OPEN")))
     throw Error("Review both platforms: "+key);
   for(const file of [mac,win,...proof.split(",")])read(file.trim());
 }
-console.log(version+": "+results.length+" parity rows, "+results.filter(r=>r.includes("OPEN")).length+" pending");
+console.log(version+": "+results.length+" parity rows, "+results.filter(r=>r.includes("OPEN")).length+" pending, "+results.filter(r=>r[4]==="LIMITED").length+" with live limitations");
