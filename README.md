@@ -3,10 +3,10 @@
 <h1 align="center">ReadyCheck</h1>
 <p align="center"><strong>Know your Codex quota. See when it resets.</strong></p>
 <p align="center">A lightweight, free, open-source Codex monitor for quotas, Token usage, account benefits and reminders.</p>
-<p align="center"><a href="https://github.com/whnnick/readycheck/tree/v0.8.5"><img src="https://img.shields.io/badge/source-0.8.5-3979ef" alt="Source 0.8.5"></a> <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/macOS-14%2B-172333" alt="macOS 14+"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/whnnick/readycheck" alt="MIT license"></a></p>
-<p align="center"><a href="#quick-start">Quick start</a> · <a href="docs/versions/0.8.5/RELEASE_NOTES.md">Current changes</a> · <a href="docs/versions/0.8.5/QA.md">Checks &amp; limits</a> · <a href="docs/VERSIONS.md">Versions</a></p>
+<p align="center"><a href="https://github.com/whnnick/readycheck/tree/v0.8.6"><img src="https://img.shields.io/badge/source-0.8.6-3979ef" alt="Source 0.8.6"></a> <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/macOS-14%2B-172333" alt="macOS 14+"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/whnnick/readycheck" alt="MIT license"></a></p>
+<p align="center"><a href="#quick-start">Quick start</a> · <a href="docs/versions/0.8.6/RELEASE_NOTES.md">Current changes</a> · <a href="docs/versions/0.8.6/QA.md">Checks &amp; limits</a> · <a href="docs/VERSIONS.md">Versions</a></p>
 
-**ReadyCheck 0.8.5** The Windows taskbar strip retries after a stalled or exited layout probe. Settings explains why the strip is hidden. [Release notes](docs/versions/0.8.5/RELEASE_NOTES.md)
+**ReadyCheck 0.8.6** On Windows, closing the main window restores the strip. If a click on empty taskbar space puts the taskbar over the strip, the next check brings the strip forward without resetting widget positions. [Release notes](docs/versions/0.8.6/RELEASE_NOTES.md)
 
 <img src="docs/versions/0.7.0/evidence/0.7.0-aggregate-overview-en-US.png" width="470" alt="Aggregate capsule and side detail with synthetic test values" />
 
@@ -16,11 +16,11 @@
 
 | Channel | Version | Get it |
 | --- | --- | --- |
-| Stable release channel | 0.8.5 | [Mac DMG](https://github.com/whnnick/readycheck/releases/download/v0.8.5/ReadyCheck-0.8.5-macos.dmg) · [Windows ZIP](https://github.com/whnnick/readycheck/releases/download/v0.8.5/ReadyCheck-0.8.5-windows-x64-portable.zip) |
-| **Public source** | **0.8.5** | [Source tag](https://github.com/whnnick/readycheck/tree/v0.8.5) · [Release notes](docs/versions/0.8.5/RELEASE_NOTES.md) |
+| Stable release channel | 0.8.6 | [Mac DMG](https://github.com/whnnick/readycheck/releases/download/v0.8.6/ReadyCheck-0.8.6-macos.dmg) · [Windows ZIP](https://github.com/whnnick/readycheck/releases/download/v0.8.6/ReadyCheck-0.8.6-windows-x64-portable.zip) |
+| **Public source** | **0.8.6** | [Source tag](https://github.com/whnnick/readycheck/tree/v0.8.6) · [Release notes](docs/versions/0.8.6/RELEASE_NOTES.md) |
 | **Windows preview** | 0.8.1-dev.1 | [Windows x64 ZIP](https://github.com/whnnick/readycheck/releases/download/v0.8.1-dev.1/ReadyCheck-0.8.1-dev.1-windows-x64-portable.zip) |
 
-See the package and regression checks in [QA](docs/versions/0.8.5/QA.md).
+See the package and regression checks in [QA](docs/versions/0.8.6/QA.md).
 
 <p align="center"><img src="docs/versions/0.7.0/evidence/0.7.0-codex-overview-en.png" alt="ReadyCheck 0.7.0 native Codex overview with 5-hour and 7-day remaining quotas, reset events and local history; synthetic data" width="760"></p>
 <p align="center"><sub>0.7.0 Codex interface. All screenshots use synthetic data, not a real account.</sub></p>
@@ -83,8 +83,8 @@ Missing samples stay blank. Old/failed readings retain their status and original
 
 | Platform | Current scope |
 | --- | --- |
-| **macOS / Apple silicon / 14+** | Codex, Claude Code, Muse, DeepSeek and Tripo Studio. [QA](docs/versions/0.8.5/QA.md) |
-| **macOS + Windows x64** | 0.8.5 · The Windows taskbar strip retries after a stalled or exited layout probe. Settings explains why the strip is hidden. [QA](docs/versions/0.8.5/QA.md) |
+| **macOS / Apple silicon / 14+** | Codex, Claude Code, Muse, DeepSeek and Tripo Studio. [QA](docs/versions/0.8.6/QA.md) |
+| **macOS + Windows x64** | 0.8.6 · On Windows, closing the main window restores the strip. If a click on empty taskbar space puts the taskbar over the strip, the next check brings the strip forward without resetting widget positions. [QA](docs/versions/0.8.6/QA.md) |
 
 Other accounts, all display/Spaces/fullscreen combinations, OS login and every live reminder boundary are not comprehensively accepted. Current evidence and release gates are recorded in [black-box checks](docs/versions/0.7.0/QA.md).
 

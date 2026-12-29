@@ -21,12 +21,35 @@ function slot({bounds,workArea,scaleFactor},ranges,width){
   return null;
 }
 
-// Read only the shell's button rectangles. No process injection or changes to Explorer.
+// Compare window order without modifying Explorer.
+const orderProbe=String.raw`try {
+  Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class StripOrder {
+  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hwnd, uint command);
+  public static bool Covered(IntPtr strip, IntPtr taskbar) {
+    if (taskbar == IntPtr.Zero) return false;
+    for (int i=0; i<128; i++) {
+      strip = GetWindow(strip, 3); // GW_HWNDPREV walks toward the top.
+      if (strip == IntPtr.Zero) break;
+      if (strip == taskbar) return true;
+    }
+    return false;
+  }
+}
+'@
+  $canCheckOrder=$true
+} catch { $canCheckOrder=$false }
+`;
+
 const probe=String.raw`
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName WindowsBase
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
+$strip=[IntPtr]::new([long]__STRIP_HWND__)
+${orderProbe}
 $element=[System.Windows.Automation.AutomationElement]
 $scope=[System.Windows.Automation.TreeScope]
 $filter=[System.Windows.Automation.PropertyCondition]::new($element::ClassNameProperty,'Shell_TrayWnd')
@@ -45,8 +68,12 @@ while ($true) {
         $ranges+=,@([int]$r.Left,[int]$r.Right)
       }
     }
-    [Console]::WriteLine((ConvertTo-Json -Compress -InputObject $ranges))
-  } catch { [Console]::WriteLine('[]') }
+    $covered=$false
+    if ($canCheckOrder) {
+      try { $covered=[StripOrder]::Covered($strip,[IntPtr]::new($bar.Current.NativeWindowHandle)) } catch {}
+    }
+    [Console]::WriteLine((ConvertTo-Json -Compress -Depth 3 -InputObject @{ranges=$ranges;covered=$covered}))
+  } catch { [Console]::WriteLine('{}') }
   Start-Sleep -Milliseconds 1500
 }`;
 
@@ -71,7 +98,8 @@ class Taskbar {
   }
   startProbe(){
     const exe=path.join(process.env.SystemRoot,"System32","WindowsPowerShell","v1.0","powershell.exe");
-    const child=this.child=spawn(exe,["-NoProfile","-NonInteractive","-Command",probe],
+    const script=probe.replace("__STRIP_HWND__",this.win.getNativeWindowHandle().readBigUInt64LE().toString());
+    const child=this.child=spawn(exe,["-NoProfile","-NonInteractive","-Command",script],
       {windowsHide:true,stdio:["ignore","pipe","ignore"]});
     const lost=()=>{
       if(this.child!==child)return;
@@ -92,9 +120,15 @@ class Taskbar {
       clearTimeout(this.timeout);
       this.timeout=setTimeout(lost,6000);
       this.received=true;
-      try{this.ranges=JSON.parse(line);}catch{this.ranges=[];}
+      let result;
+      try{result=JSON.parse(line);}catch{result=null;}
+      this.ranges=result?.ranges ?? [];
       this.layout();
+      if(result?.covered===true)this.raise();
     });
+  }
+  raise(){
+    if(this.width && !this.reason && !this.win.isDestroyed() && this.win.isVisible())this.win.moveTop();
   }
   layout(){
     const {screen}=require("electron");
@@ -143,4 +177,4 @@ class Taskbar {
     if(!this.win.isDestroyed())this.win.hide();
   }
 }
-module.exports={Taskbar,slot};
+module.exports={Taskbar,slot,orderProbe};

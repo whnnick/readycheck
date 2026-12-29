@@ -88,6 +88,7 @@ function createMainWindow() {
   mainWindow.once("ready-to-show", () => mainWindow.show());
   mainWindow.on("closed", () => {
     mainWindow = null;
+    if(!quitting)taskbar?.raise();
   });
 }
 
@@ -150,6 +151,7 @@ function restoreDetailed(){
   clampWidgetToWorkArea();
 }
 function placeWidgetNearBottomRight() {
+  taskbar?.raise();
   if (capsule?.active&&["capsule","solo"].includes(readyState.prefs.widgetDisplayMode)) return capsule.handle("reset");
   if (!widgetWindow) {
     return;

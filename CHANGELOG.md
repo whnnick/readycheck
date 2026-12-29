@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.6 - 2026-12-29
+
+- On Windows, closing the main window restores the strip. If a click on empty taskbar space puts the taskbar over the strip, the next check brings the strip forward without resetting widget positions.
+- Mac keeps the 0.8.5 credential service and preferences with a version update only. [QA](docs/versions/0.8.6/QA.md)
+
+## 0.8.6-dev.1 - 2026-12-29
+
+- Windows restores the strip when the main window closes and raises it when the taskbar covers it. Desktop widget positions stay unchanged. [QA](docs/versions/0.8.6/QA.md)
+
 ## 0.8.5 - 2026-12-29
 
 - The Windows taskbar strip retries after a stalled or exited layout probe. Settings explains why the strip is hidden.

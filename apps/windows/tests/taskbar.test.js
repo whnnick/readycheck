@@ -20,7 +20,8 @@ const electron=require.resolve("electron");
 require.cache[electron]={loaded:true,exports:{screen:{getPrimaryDisplay:()=>display}}};
 const processes=require("node:child_process");
 const original=processes.spawn;
-processes.spawn=()=>{
+processes.spawn=(_exe,args)=>{
+  assert(args.at(-1).includes("$strip=[IntPtr]::new([long]42)"));
   const child=Object.assign(new EventEmitter(),{stdout:new PassThrough(),kill(){this.killed=true;}});
   children.push(child);
   return child;
@@ -29,12 +30,13 @@ delete require.cache[require.resolve("../src/taskbar")];
 const {Taskbar}=require("../src/taskbar");
 processes.spawn=original;
 process.env.SystemRoot ||= "C:\\Windows";
-const win={webContents:{send(){},isLoadingMainFrame:()=>false},setBounds(b){this.bounds=b;},
+const win={getNativeWindowHandle:()=>Buffer.from([42,0,0,0,0,0,0,0]),
+  raises:0,moveTop(){this.raises++;},webContents:{send(){},isLoadingMainFrame:()=>false},setBounds(b){this.bounds=b;},
   setShape(){},isDestroyed:()=>false,isVisible(){return this.visible;},
   showInactive(){this.visible=true;},hide(){this.visible=false;}};
 const bar=new Taskbar(win,()=>{});
 const state={prefs:normalizePrefs({widgetVisible:false,taskbarVisible:true}),connected:true,quota:{windows:[]}};
-const report=(child,data)=>child.stdout.write(JSON.stringify(data)+"\n");
+const report=(child,ranges,covered=false)=>child.stdout.write(JSON.stringify({ranges,covered})+"\n");
 const {mock}=require("node:test");
 mock.timers.enable({apis:["setTimeout"]});
 try {
@@ -42,6 +44,19 @@ try {
   assert.equal(bar.reason,"checking");
   report(children[0],occupied);
   assert(win.visible);
+  const initial=win.raises;
+  report(children[0],occupied,true);
+  assert.equal(win.raises,initial+1,"Explorer can cover a still-visible strip at unchanged bounds");
+  assert(win.visible);
+  report(children[0],occupied,false);
+  assert.equal(win.raises,initial+1,"do not continually raise over other windows");
+  bar.raise();
+  assert.equal(win.raises,initial+2,"restore on main window close");
+  report(children[0],[[0,2160]],true);
+  bar.raise();
+  assert(!win.visible);
+  assert.equal(win.raises,initial+2,"no free space must keep the strip hidden");
+  report(children[0],occupied);
   children[0].emit("close",1);
   assert(!win.visible);
   assert(!bar.child,"exited probes must not prevent subsequent attempts");
@@ -80,4 +95,4 @@ try {
   mock.timers.tick(30000);
   assert.equal(children.length,5);
 } finally {bar.stop();mock.timers.reset();}
-console.log("Taskbar restart, startup timeout, stale probe and visibility checks passed");
+console.log("Taskbar restart, startup timeout, stale probe, shell occlusion and visibility checks passed");

@@ -60,6 +60,42 @@ app.whenReady().then(async()=>{
     assert.equal(await run("window.readyCheck.getState().then(s=>s.loginItem)"),false);
     console.log("Login registration round trip passed on disposable runner");
   }
+  if(windows){
+    const {Taskbar,orderProbe}=require("../src/taskbar");
+    // Exercise native stacking with two independent windows, without touching Explorer.
+    const box={x:30,y:30,width:90,height:48,show:false,frame:false,skipTaskbar:true,alwaysOnTop:true};
+    const strip=new BrowserWindow(box),cover=new BrowserWindow(box);
+    const hwnd=win=>win.getNativeWindowHandle().readBigUInt64LE().toString();
+    const shell=path.join(process.env.SystemRoot,"System32","WindowsPowerShell","v1.0","powershell.exe");
+    const exec=require("node:util").promisify(require("node:child_process").execFile);
+    const covered=async()=>{
+      const code=orderProbe+"\nif (!$canCheckOrder) {exit 1}\n[StripOrder]::Covered([IntPtr]::new([long]"+hwnd(strip)+"),[IntPtr]::new([long]"+hwnd(cover)+"))";
+      const result=await exec(shell,["-NoProfile","-NonInteractive","-Command",code],{windowsHide:true,timeout:10000});
+      return result.stdout.trim();
+    };
+    try{
+      strip.showInactive();
+      cover.showInactive();
+      cover.moveTop();
+      assert.equal(await covered(),"True");
+      const controller=new Taskbar(strip,()=>{});
+      controller.width=76;
+      const focused=BrowserWindow.getFocusedWindow();
+      controller.raise();
+      assert.equal(await covered(),"False");
+      assert.equal(BrowserWindow.getFocusedWindow(),focused);
+      console.log("Native strip stacking and focus passed");
+    }finally{cover.destroy();strip.destroy();}
+    const raise=Taskbar.prototype.raise;
+    let restored=false;
+    Taskbar.prototype.raise=function(){restored=true;return raise.call(this);};
+    try{
+      main.close();
+      await until(()=>main.isDestroyed());
+      assert(restored,"main window close must request strip recovery");
+      assert(!widget.isVisible());
+    }finally{Taskbar.prototype.raise=raise;}
+  }
   assert.deepEqual(errors,[]);
   console.log("Native shell passed",process.platform,"startup, resume, snooze restore, hidden disconnected capsule, alert preferences");
   app.quit();

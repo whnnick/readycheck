@@ -3,10 +3,10 @@
 <h1 align="center">ReadyCheck</h1>
 <p align="center"><strong>Codex 还剩多少额度，什么时候重置，一眼看清。</strong></p>
 <p align="center">以 Codex 为核心的轻量、免费、开源监控工具：额度、Token 用量、账户权益与提醒。</p>
-<p align="center"><a href="https://github.com/whnnick/readycheck/tree/v0.8.5"><img src="https://img.shields.io/badge/source-0.8.5-3979ef" alt="源码 0.8.5"></a> <a href="docs/INSTALL.zh-CN.md"><img src="https://img.shields.io/badge/macOS-14%2B-172333" alt="macOS 14+"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/whnnick/readycheck" alt="MIT 许可"></a></p>
-<p align="center"><a href="#从这里开始">从这里开始</a> · <a href="docs/versions/0.8.5/RELEASE_NOTES.zh-CN.md">当前更新</a> · <a href="docs/versions/0.8.5/QA.zh-CN.md">验收与边界</a> · <a href="docs/VERSIONS.md">版本索引</a></p>
+<p align="center"><a href="https://github.com/whnnick/readycheck/tree/v0.8.6"><img src="https://img.shields.io/badge/source-0.8.6-3979ef" alt="源码 0.8.6"></a> <a href="docs/INSTALL.zh-CN.md"><img src="https://img.shields.io/badge/macOS-14%2B-172333" alt="macOS 14+"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/whnnick/readycheck" alt="MIT 许可"></a></p>
+<p align="center"><a href="#从这里开始">从这里开始</a> · <a href="docs/versions/0.8.6/RELEASE_NOTES.zh-CN.md">当前更新</a> · <a href="docs/versions/0.8.6/QA.zh-CN.md">验收与边界</a> · <a href="docs/VERSIONS.md">版本索引</a></p>
 
-**ReadyCheck 0.8.5** Windows 任务栏横条在检测进程退出或卡住后自动重试。设置中可以查看隐藏原因。 [发布说明](docs/versions/0.8.5/RELEASE_NOTES.zh-CN.md)
+**ReadyCheck 0.8.6** Windows 关闭主窗口后会恢复任务栏横条。单击任务栏空白处后，如果任务栏盖住了横条，ReadyCheck 会在下次检测时将横条移回前面，无需重置组件位置。 [发布说明](docs/versions/0.8.6/RELEASE_NOTES.zh-CN.md)
 
 <img src="docs/versions/0.7.0/evidence/0.7.0-aggregate-overview-zh-CN.png" width="470" alt="聚合胶囊与侧边详情合成界面，数值均为测试数据" />
 
@@ -16,11 +16,11 @@
 
 | 通道 | 版本 | 获取方式 |
 | --- | --- | --- |
-| 稳定发布通道 | 0.8.5 | [Mac DMG](https://github.com/whnnick/readycheck/releases/download/v0.8.5/ReadyCheck-0.8.5-macos.dmg) · [Windows ZIP](https://github.com/whnnick/readycheck/releases/download/v0.8.5/ReadyCheck-0.8.5-windows-x64-portable.zip) |
-| **公开源码** | **0.8.5** | [源码 tag](https://github.com/whnnick/readycheck/tree/v0.8.5) · [发布说明](docs/versions/0.8.5/RELEASE_NOTES.zh-CN.md) |
+| 稳定发布通道 | 0.8.6 | [Mac DMG](https://github.com/whnnick/readycheck/releases/download/v0.8.6/ReadyCheck-0.8.6-macos.dmg) · [Windows ZIP](https://github.com/whnnick/readycheck/releases/download/v0.8.6/ReadyCheck-0.8.6-windows-x64-portable.zip) |
+| **公开源码** | **0.8.6** | [源码 tag](https://github.com/whnnick/readycheck/tree/v0.8.6) · [发布说明](docs/versions/0.8.6/RELEASE_NOTES.zh-CN.md) |
 | **Windows 预览版** | 0.8.1-dev.1 | [Windows x64 ZIP](https://github.com/whnnick/readycheck/releases/download/v0.8.1-dev.1/ReadyCheck-0.8.1-dev.1-windows-x64-portable.zip) |
 
-两端安装包与验收记录见[QA](docs/versions/0.8.5/QA.zh-CN.md).
+两端安装包与验收记录见[QA](docs/versions/0.8.6/QA.zh-CN.md).
 
 <p align="center"><img src="docs/versions/0.7.0/evidence/0.7.0-codex-overview-zh.png" alt="ReadyCheck 0.7.0 原生 Codex 总览：5小时与7天剩余额度、重置节点及本机历史；合成数据" width="760"></p>
 <p align="center"><sub>0.7.0 Codex 界面。所有截图均使用合成数据，不是真实账户。</sub></p>
@@ -83,8 +83,8 @@ macOS 还支持独立的 DeepSeek API Key 连接：按币种显示官方余额�
 
 | 平台 | 当前范围 |
 | --- | --- |
-| **macOS / Apple silicon / 14+** | Codex、Claude Code、Muse、DeepSeek、Tripo Studio [验收](docs/versions/0.8.5/QA.zh-CN.md) |
-| **macOS + Windows x64** | 0.8.5 · Windows 任务栏横条在检测进程退出或卡住后自动重试。设置中可以查看隐藏原因。 [QA](docs/versions/0.8.5/QA.zh-CN.md) |
+| **macOS / Apple silicon / 14+** | Codex、Claude Code、Muse、DeepSeek、Tripo Studio [验收](docs/versions/0.8.6/QA.zh-CN.md) |
+| **macOS + Windows x64** | 0.8.6 · Windows 关闭主窗口后会恢复任务栏横条。单击任务栏空白处后，如果任务栏盖住了横条，ReadyCheck 会在下次检测时将横条移回前面，无需重置组件位置。 [QA](docs/versions/0.8.6/QA.zh-CN.md) |
 
 其他账号、全部显示/Spaces/全屏组合、系统登录及每种真实提醒边界尚未全面验收，实际证据和发布门槛见[黑盒检查](docs/versions/0.7.0/QA.zh-CN.md)。
 
