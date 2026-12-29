@@ -92,7 +92,7 @@ Other accounts, all display/Spaces/fullscreen combinations, OS login and every l
 
 ## Privacy
 
-Normal refresh reads authorized provider data without model-generation calls. Mac API/OAuth credentials stay in Keychain; Muse web sign-in stays in a separate WebKit session. Windows uses Electron safeStorage. DeepSeek credentials are independent from Codex, and local histories retain identity boundaries. Do not share keys, OAuth callback URLs or raw account payloads in issues or screenshots.
+Normal refresh reads authorized provider data without model-generation calls. Mac API/OAuth credentials stay in Keychain; Muse web sign-in stays in a separate WebKit session. Windows 0.8.6 uses Electron safeStorage. The WebView2 preview uses Windows DPAPI and requires a new sign-in. DeepSeek credentials are independent from Codex, and local histories retain identity boundaries. Do not share keys, OAuth callback URLs or raw account payloads in issues or screenshots.
 
 ReadyCheck does not automatically stop or resume Codex tasks. Optional card redemption requires separate consent. ReadyCheck is independent of OpenAI, DeepSeek and Meta; their names and marks belong to their owners.
 

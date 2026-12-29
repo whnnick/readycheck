@@ -32,7 +32,10 @@ const packageJSON = JSON.parse(fs.readFileSync(path.join(appRoot, "package.json"
 assert.equal(packageJSON.main, "src/main.js");
 assert.equal(typeof packageJSON.scripts.start, "string");
 assert.equal(typeof packageJSON.scripts.check, "string");
-assert.equal(packageJSON.scripts["package:win"].includes("^/(tests|node_modules)"), true);
+for(const entry of ["start","package:win"])assert(packageJSON.scripts[entry].includes("package_windows_tauri.ps1"));
+assert(!packageJSON.devDependencies["@electron/packager"]);
+assert.equal(require("../src-tauri/tauri.conf.json").version,packageJSON.version);
+assert(fs.readFileSync(path.join(appRoot,"src-tauri/Cargo.toml"),"utf8").includes('version = "'+packageJSON.version+'"'));
 
 const widgetHTML = fs.readFileSync(path.join(appRoot, "src/widget.html"), "utf8");
 assert.equal(widgetHTML.includes("<select"), false, "widget should not use native select controls");

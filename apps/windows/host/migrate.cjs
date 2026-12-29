@@ -12,7 +12,10 @@ function migrate(base,dest){
       if(!/^(readycheck-windows-preferences|quota-(history|reminders)(-[a-f0-9]+)?|reading-alerts|reset-checks|reset-automation|deepseek-history)\.json$/.test(name))continue;
       const src=path.join(old,name);
       if(!fs.lstatSync(src).isFile())continue;
-      const data=JSON.parse(fs.readFileSync(src,"utf8"));
+      const raw=fs.readFileSync(src,"utf8");
+      let data;
+      try{data=JSON.parse(raw);}catch{continue;}
+      if(!data||typeof data!=="object")continue;
       if(name==="reset-automation.json"){data.owner=null;data.oauth=false;}
       fs.writeFileSync(path.join(tmp,name),JSON.stringify(data));
     }

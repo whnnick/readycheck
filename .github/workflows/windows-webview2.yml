@@ -33,6 +33,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ReadyCheck-WebView2
-          path: dist/windows/*-webview2.zip
+          path: dist/windows/*-portable.zip
           if-no-files-found: error
           retention-days: 7

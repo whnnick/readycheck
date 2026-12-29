@@ -72,7 +72,7 @@ jobs:
   upload-windows-release:
     if: ${{ !inputs.checks_only }}
     needs: windows-runtime-checks
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
 
     steps:
       - name: Check out source
@@ -88,9 +88,10 @@ jobs:
           cache-dependency-path: apps/windows/package-lock.json
 
       - name: Build Windows portable package
-        run: scripts/package_windows_portable.sh
+        run: ./scripts/package_windows_tauri.ps1 -Smoke
 
       - name: Upload Windows asset to release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}

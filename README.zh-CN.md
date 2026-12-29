@@ -92,7 +92,7 @@ macOS 还支持独立的 DeepSeek API Key 连接：按币种显示官方余额�
 
 ## 隐私
 
-普通刷新读取已授权服务数据，不发送模型生成请求。Mac API/OAuth 凭据存于 Keychain，Muse 网页登录保存在独立 WebKit 会话中；Windows 使用 Electron safeStorage。DeepSeek 凭据与 Codex 独立，本机历史保留身份边界。不要在 Issue 或截图中分享 Key、OAuth 回调 URL 或原始账号响应。
+普通刷新读取已授权服务数据，不发送模型生成请求。Mac API/OAuth 凭据存于 Keychain，Muse 网页登录保存在独立 WebKit 会话中；Windows 0.8.6 使用 Electron safeStorage。WebView2 开发版改用 Windows DPAPI，需重新登录。DeepSeek 凭据与 Codex 独立，本机历史保留身份边界。不要在 Issue 或截图中分享 Key、OAuth 回调 URL 或原始账号响应。
 
 ReadyCheck 不会自动停止或恢复 Codex 任务；可选用卡需单独授权。ReadyCheck 与 OpenAI、DeepSeek、Meta 无隶属关系，相关名称与标识归其所有者。
 

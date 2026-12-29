@@ -12,6 +12,24 @@ fn check(app: &App) -> Result<()> {
             format!("missing rendered {id}").into(),
         )
     };
+    let sample = std::env::current_exe()?.with_extension("fixture");
+    if std::env::args().any(|a| a == "--readycheck-login") {
+        let widget = find("widget")?;
+        if app.get_webview_window("main").is_some() {
+            return Err("login opened main".into());
+        }
+        if views::eval(&widget, "currentState.prefs.widgetDisplayMode".into())? != "compact" {
+            return Err("restart preferences".into());
+        }
+        let bytes = std::fs::read(&sample)?;
+        if desktop::handle(app, "unprotect", &json!([bytes]))? != "synthetic-only" {
+            return Err("restart DPAPI".into());
+        }
+        std::fs::remove_file(sample)?;
+        event(app, "", "trayClick", V::Null);
+        find("main")?;
+        return Ok(());
+    }
     let main = find("main")?;
     for id in ["widget", "strip"] {
         let w = find(id)?;
@@ -35,6 +53,7 @@ fn check(app: &App) -> Result<()> {
         return Err("connection rows".into());
     }
     let enc = desktop::handle(app, "protect", &json!(["synthetic-only"]))?;
+    std::fs::write(sample, serde_json::from_value::<Vec<u8>>(enc.clone())?)?;
     if desktop::handle(app, "unprotect", &json!([enc]))? != "synthetic-only" {
         return Err("DPAPI".into());
     }
@@ -43,10 +62,30 @@ fn check(app: &App) -> Result<()> {
     if views::eval(&main, "currentState.prefs.language".into())? != "en" {
         return Err("preferences".into());
     }
+    let widget = find("widget")?;
+    let strip = find("strip")?;
+    views::handle(
+        app,
+        "bounds",
+        &json!(["strip",{"x":45,"y":45,"width":76,"height":48}]),
+    )?;
+    views::handle(
+        app,
+        "shape",
+        &json!(["strip",[{"x":0,"y":0,"width":76,"height":48}]]),
+    )?;
+    views::handle(app, "inactive", &json!(["strip"]))?;
+    views::handle(app, "raise", &json!(["strip"]))?;
+    if !strip.is_visible()? || !widget.is_visible()? {
+        return Err("inactive windows".into());
+    }
     main.close()?;
     std::thread::sleep(Duration::from_secs(2));
     if app.get_webview_window("main").is_some() || app.tray_by_id("readycheck").is_none() {
         return Err("close".into());
+    }
+    if !widget.is_visible()? || !strip.is_visible()? {
+        return Err("lost widget after close".into());
     }
     event(app, "", "trayClick", V::Null);
     let reopened = find("main")?;
