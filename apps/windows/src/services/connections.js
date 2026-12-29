@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
 const {execFile,spawn} = require("node:child_process");
-const {BrowserWindow,dialog,net,safeStorage,session} = require("electron");
+const {BrowserWindow,dialog,net,safeStorage,session} = require("../platform");
 const model = require("../capsule-model");
 const partition = "persist:readycheck-muse";
 const museScript = fs.readFileSync(path.join(__dirname,"../MuseSubscription.js"),"utf8");
@@ -259,9 +259,8 @@ class Connections {
       if (id==="deepseek") {fs.rmSync(this.file,{force:true});this.log.clear();}
       if (id==="claude") {this.stopSession();this.account=null;this.login?.kill();}
       if (id==="muse") {
-        this.closeMuse();
         this.action=null;
-        await session.fromPartition(partition).clearStorageData();
+        try{await session.fromPartition(partition).clearStorageData();}finally{this.closeMuse();}
       }
       this.change(id,id==="deepseek");
     } else if(id==="tripo") {

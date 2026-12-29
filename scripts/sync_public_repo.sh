@@ -64,6 +64,9 @@ excludes=(
     --exclude docs/versions/0.2.0/prototype/dist
     --exclude dist
     --exclude apps/windows/node_modules
+    --exclude apps/windows/src-tauri/target
+    --exclude apps/windows/src-tauri/gen
+    --exclude apps/windows/tauri-ui
     --exclude marketing/remotion/node_modules
     --exclude marketing/remotion/out
     --exclude marketing/hyperframes/node_modules

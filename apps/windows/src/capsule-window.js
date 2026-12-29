@@ -1,5 +1,5 @@
 "use strict";
-const { screen } = require("electron");
+const { screen } = require("./platform");
 const { place, height, desktopRows } = require("./capsule-model");
 
 class CapsuleWindow {

@@ -1,5 +1,5 @@
 "use strict";
-const {BrowserWindow,session}=require("electron");
+const {BrowserWindow,session}=require("../platform");
 const fs=require("node:fs");
 const path=require("node:path");
 const source=fs.readFileSync(path.join(__dirname,"../TripoStudio.js"),"utf8");
@@ -65,10 +65,10 @@ class Studio {
   async stop(clear){
     this.epoch++;
     clearTimeout(this.timer);
-    this.window?.destroy();
+    const old=this.window;
     this.window=null;
     this.selector=null;
-    if(clear)await session.fromPartition(partition).clearStorageData();
+    try{if(clear)await session.fromPartition(partition).clearStorageData();}finally{old?.destroy();}
   }
 }
 module.exports={Studio};

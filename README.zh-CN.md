@@ -6,6 +6,8 @@
 <p align="center"><a href="https://github.com/whnnick/readycheck/tree/v0.8.6"><img src="https://img.shields.io/badge/source-0.8.6-3979ef" alt="源码 0.8.6"></a> <a href="docs/INSTALL.zh-CN.md"><img src="https://img.shields.io/badge/macOS-14%2B-172333" alt="macOS 14+"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/whnnick/readycheck" alt="MIT 许可"></a></p>
 <p align="center"><a href="#从这里开始">从这里开始</a> · <a href="docs/versions/0.8.6/RELEASE_NOTES.zh-CN.md">当前更新</a> · <a href="docs/versions/0.8.6/QA.zh-CN.md">验收与边界</a> · <a href="docs/VERSIONS.md">版本索引</a></p>
 
+[0.9.0-dev.1](docs/versions/0.9.0/PLAN.zh-CN.md) · Windows 开发版采用 Tauri 2 和系统 WebView2，复用现有界面与 Node 后台。Mac 保持原生实现。
+
 **ReadyCheck 0.8.6** Windows 关闭主窗口后会恢复任务栏横条。单击任务栏空白处后，如果任务栏盖住了横条，ReadyCheck 会在下次检测时将横条移回前面，无需重置组件位置。 [发布说明](docs/versions/0.8.6/RELEASE_NOTES.zh-CN.md)
 
 <img src="docs/versions/0.7.0/evidence/0.7.0-aggregate-overview-zh-CN.png" width="470" alt="聚合胶囊与侧边详情合成界面，数值均为测试数据" />

@@ -2,7 +2,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { safeStorage } = require("electron");
+const { safeStorage } = require("../platform");
 
 class EncryptedTokenStore {
   constructor(userDataPath) {

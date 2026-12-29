@@ -1,6 +1,6 @@
 "use strict";
 const api = window.readyCheck;
-const bottomStrip = new URLSearchParams(location.search).get("placement")==="bottom";
+const bottomStrip = location.pathname.endsWith("/strip.html") || new URLSearchParams(location.search).get("placement")==="bottom";
 if(bottomStrip)document.body.classList.add("bottom-strip");
 const rail = document.querySelector("#rail");
 const reading = document.querySelector("#reading");

@@ -131,7 +131,7 @@ class Taskbar {
     if(this.width && !this.reason && !this.win.isDestroyed() && this.win.isVisible())this.win.moveTop();
   }
   layout(){
-    const {screen}=require("electron");
+    const {screen}=require("./platform");
     const area=screen.getPrimaryDisplay();
     const loc=slot(area,this.ranges,this.width);
     const height=area.bounds.y+area.bounds.height-area.workArea.y-area.workArea.height;

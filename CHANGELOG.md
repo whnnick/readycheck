@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0-dev.1 - 2026-12-30
+
+- The Windows development build uses Tauri 2 and system WebView2 with the existing UI and Node service. Mac remains native. [QA](docs/versions/0.9.0/QA.md)
+
 ## 0.8.6 - 2026-12-29
 
 - On Windows, closing the main window restores the strip. If a click on empty taskbar space puts the taskbar over the strip, the next check brings the strip forward without resetting widget positions.
