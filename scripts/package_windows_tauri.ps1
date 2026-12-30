@@ -41,7 +41,7 @@ if ($Smoke) {
     if (!$process.WaitForExit(120000)) { $process.Kill($true); throw "WebView2 test timeout in $mode" }
     if (Test-Path "$app/ReadyCheck.smoke.txt") {Get-Content "$app/ReadyCheck.smoke.txt"}
     if ($process.ExitCode -ne 0 -or !(Test-Path "$app/ReadyCheck.smoke.txt")) {throw "WebView2 test failed in $mode ($($process.ExitCode))"}
-    $startup = Get-ItemPropertyValue -Path $runKey -Name ReadyCheck -ErrorAction SilentlyContinue
+    $startup = (Get-Item -LiteralPath $runKey).GetValue('ReadyCheck')
     if ($mode -eq '--readycheck-check') {
       if ($startup) {throw 'Clean install enabled startup'}
       Set-ItemProperty -Path $runKey -Name ReadyCheck -Value ('"' + (Resolve-Path "$app/ReadyCheck.exe").Path + '" --readycheck-login')

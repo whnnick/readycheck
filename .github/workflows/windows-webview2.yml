@@ -26,8 +26,7 @@ jobs:
       - name: Validate service bridge and migration
         working-directory: apps/windows
         run: |
-          node host/prepare.cjs
-          node tests/tauri.test.cjs
+          npm run check:tauri
           node tests/taskbar-overlay.test.cjs
       - name: Exercise WebView2 and build portable app
         run: ./scripts/package_windows_tauri.ps1 -Smoke

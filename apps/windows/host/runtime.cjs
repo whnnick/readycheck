@@ -7,8 +7,7 @@ const ipcMain={handle:(name,fn)=>handlers.set(name,fn),on:(name,fn)=>handlers.se
 const profiles={"persist:readycheck-muse":"muse","persist:readycheck-tripo-studio":"tripo"};
 const session={fromPartition:key=>({
   setPermissionRequestHandler(){}, // Denied by WebView2 host policy.
-  clearStorageData:()=>call("clear",profiles[key]),
-  flushStorageData(){},cookies:{flushStore:async()=>{}} // Persistent WebView2 profiles own the cookie store.
+  clearStorageData:()=>call("clear",profiles[key])
 })};
 let seq=0,tray,login;
 const data=sync("paths");
@@ -16,7 +15,11 @@ require("./migrate.cjs").migrate(data.base,data.directory);
 Object.assign(app,{
   getPath:()=>data.directory,requestSingleInstanceLock:()=>true,whenReady:()=>Promise.resolve(),
   setAppUserModelId(){},quit(){app.emit("before-quit");send("quit");},
-  getLoginItemSettings:()=>({openAtLogin:login??=sync("login")}),
+  getLoginItemSettings:()=>{
+    // A restricted registry must not prevent the rest of the app from starting.
+    try{return {openAtLogin:login??=sync("login")};}
+    catch{login=false;return {openAtLogin:false};}
+  },
   setLoginItemSettings:({openAtLogin})=>{login=sync("login",openAtLogin);}
 });
 screen.getPrimaryDisplay=()=>sync("display");

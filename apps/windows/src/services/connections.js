@@ -73,9 +73,9 @@ class Connections {
         if (!/^[a-f0-9]{40,64}$/.test(response.actionID)) throw Error("format");
         this.action = response.actionID;
         result = model.muse(JSON.parse(response.flight.slice(2)).subscription);
-        // Commit the persistent partition promptly, including before a Windows shutdown.
-        web.session.flushStorageData();
-        await web.session.cookies.flushStore();
+        // Electron exposes explicit flushes. WebView2 owns its persistent profile.
+        web.session.flushStorageData?.();
+        await web.session.cookies?.flushStore();
         if (this.pending[id] !== request) return;
         this.museWindow.hide();
       } else {
