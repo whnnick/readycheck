@@ -6,7 +6,7 @@
 <p align="center"><a href="https://github.com/whnnick/readycheck/tree/v0.8.6"><img src="https://img.shields.io/badge/source-0.8.6-3979ef" alt="Source 0.8.6"></a> <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/macOS-14%2B-172333" alt="macOS 14+"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/whnnick/readycheck" alt="MIT license"></a></p>
 <p align="center"><a href="#quick-start">Quick start</a> · <a href="docs/versions/0.8.6/RELEASE_NOTES.md">Current changes</a> · <a href="docs/versions/0.8.6/QA.md">Checks &amp; limits</a> · <a href="docs/VERSIONS.md">Versions</a></p>
 
-[0.9.0-dev.2](docs/versions/0.9.0/PLAN.md) · The Windows development build uses Tauri 2 and system WebView2 with the existing UI and Node service. Mac remains native.
+[0.9.0-dev.3](docs/versions/0.9.0/PLAN.md) · The Windows development build uses Tauri 2 and system WebView2 with the existing UI and Node service. Mac remains native.
 
 **ReadyCheck 0.8.6** On Windows, closing the main window restores the strip. If a click on empty taskbar space puts the taskbar over the strip, the next check brings the strip forward without resetting widget positions. [Release notes](docs/versions/0.8.6/RELEASE_NOTES.md)
 

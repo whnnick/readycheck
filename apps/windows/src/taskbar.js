@@ -28,6 +28,39 @@ using System;
 using System.Runtime.InteropServices;
 public static class StripOrder {
   [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hwnd, uint command);
+  public struct Rect { public int Left, Top, Right, Bottom; }
+  delegate bool Visit(IntPtr hwnd, IntPtr data);
+  [DllImport("user32.dll")] static extern bool EnumWindows(Visit visit, IntPtr data);
+  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, Visit visit, IntPtr data);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hwnd);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint process);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out int value, int size);
+  public static Rect[] Overlays(IntPtr strip, IntPtr bar, int left, int top, int right, int bottom) {
+    var result = new System.Collections.Generic.List<Rect>();
+    int height=bottom-top;
+    Visit visit=delegate(IntPtr hwnd, IntPtr unused) {
+      Rect r;
+      if (hwnd==strip || hwnd==bar || !IsWindowVisible(hwnd) || IsIconic(hwnd) || !GetWindowRect(hwnd,out r)) return true;
+      int w=r.Right-r.Left, h=r.Bottom-r.Top, mid=r.Top+h/2, cloaked;
+      if (w<=0 || w>=right-left || h<=0 || h>height*2 || mid<top || mid>=bottom || r.Right<=left || r.Left>=right) return true;
+      if (DwmGetWindowAttribute(hwnd,14,out cloaked,4)==0 && cloaked!=0) return true;
+      result.Add(r);
+      return true;
+    };
+    EnumWindows(visit,IntPtr.Zero);
+    if (bar!=IntPtr.Zero) {
+      uint shell;
+      GetWindowThreadProcessId(bar,out shell);
+      EnumChildWindows(bar,delegate(IntPtr hwnd, IntPtr unused) {
+        uint owner;
+        GetWindowThreadProcessId(hwnd,out owner);
+        return owner==shell || visit(hwnd,unused);
+      },IntPtr.Zero);
+    }
+    return result.ToArray();
+  }
   public static bool Covered(IntPtr strip, IntPtr taskbar) {
     if (taskbar == IntPtr.Zero) return false;
     for (int i=0; i<128; i++) {
@@ -70,7 +103,13 @@ while ($true) {
     }
     $covered=$false
     if ($canCheckOrder) {
-      try { $covered=[StripOrder]::Covered($strip,[IntPtr]::new($bar.Current.NativeWindowHandle)) } catch {}
+      $hwnd=[IntPtr]::new($bar.Current.NativeWindowHandle)
+      $covered=[StripOrder]::Covered($strip,$hwnd)
+      if ($ranges.Count -gt 0) {
+        foreach ($r in [StripOrder]::Overlays($strip,$hwnd,$rect.Left,$rect.Top,$rect.Right,$rect.Bottom)) {
+          $ranges+=,@($r.Left,$r.Right)
+        }
+      }
     }
     [Console]::WriteLine((ConvertTo-Json -Compress -Depth 3 -InputObject @{ranges=$ranges;covered=$covered}))
   } catch { [Console]::WriteLine('{}') }

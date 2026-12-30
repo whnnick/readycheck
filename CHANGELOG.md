@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0-dev.3 - 2026-12-30
+
+- Reserve space for visible third-party taskbar windows, including embedded media controls. Hide the strip if no gap fits.
+
 ## 0.9.0-dev.2 - 2026-12-30
 
 - The Windows strip now checks stacking when the foreground or window order changes. A single missing Explorer reading keeps the previous placement.

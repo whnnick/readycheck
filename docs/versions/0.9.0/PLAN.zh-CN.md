@@ -1,4 +1,4 @@
-# 0.9.0-dev.2 PLAN
+# 0.9.0-dev.3 PLAN
 
 [English](PLAN.md) · [Parity](PARITY.md) · [QA](QA.zh-CN.md)
 

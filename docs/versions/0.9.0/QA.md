@@ -1,4 +1,4 @@
-# 0.9.0-dev.2 QA
+# 0.9.0-dev.3 QA
 
 [中文](QA.zh-CN.md) · [Parity](PARITY.md) · [Plan](PLAN.md)
 
@@ -13,3 +13,5 @@ Isolated tests cover identical UI assets, preferences import, legacy data preser
 Mac passed 350 core and 227 app tests. Windows AUTOMATED rows cover shared logic or UI fixtures including the legacy reference runner. OPEN rows require additional native or live checks before release. The widget mode button test was added after the linked run. No real account or redemption was used.
 
 RC19 regression check — On Windows 11, close the main window and click blank taskbar space repeatedly. Check for any hidden interval, focus change or displacement. Repeat after restarting Explorer. The CI fixture uses a substitute window and a reorder event. It does not verify Explorer behavior.
+
+RC19 overlap check — Start a taskbar music player before and after ReadyCheck. Check cover, title and controls at 100% and 150% scaling. The strip should move to a free gap or hide, then return when space is available. The Windows test uses a borderless form. A live player remains to be verified.
