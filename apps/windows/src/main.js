@@ -677,8 +677,12 @@ function registerIpc() {
     if(action==="refresh"&&[widgetWindow?.webContents,taskbar?.win.webContents].includes(event.sender))
       return connections.act(id,action);
     if (event.sender !== mainWindow?.webContents) return;
-    await connections.act(id,action,value);
-    updatePrefs({customCLI:connections.customCLI,tripoEnabled:connections.enabled.tripo,museEnabled:connections.enabled.muse,claudeEnabled:connections.enabled.claude});
+    try {
+      await connections.act(id,action,value);
+    } finally {
+      // A failed profile clear must not re-enable the disconnected service on restart.
+      updatePrefs({customCLI:connections.customCLI,tripoEnabled:connections.enabled.tripo,museEnabled:connections.enabled.muse,claudeEnabled:connections.enabled.claude});
+    }
   });
   ipcMain.handle("readycheck:auto-reset", async (event,on)=>{
     const account=readyState.resetAccount;
@@ -761,7 +765,12 @@ else app.whenReady().then(async () => {
     if(readyState.prefs.autoUpdates)checkVersion();
     setInterval(()=>{if(readyState.prefs.autoUpdates)checkVersion();},86400000);
   }
-  require("./platform").powerMonitor.on("resume",()=>refreshQuota({forceSupplemental:true}).catch(()=>{}));
+  require("./platform").powerMonitor.on("resume",()=>{
+    const deadline=readyState.prefs.snoozeUntil;
+    if(deadline && deadline<=Date.now())updatePrefs({snoozeUntil:0});
+    else if(deadline)scheduleSnooze();
+    refreshQuota({forceSupplemental:true}).catch(()=>{});
+  });
   rateLimitMonitor = new CodexAppServerRateLimitMonitor();
   rateLimitMonitor.start(scheduleRateLimitEventRefresh);
   refreshQuota({ forceSupplemental: true }).catch(() => {});

@@ -1,6 +1,6 @@
 {
   "productName": "ReadyCheck",
-  "version": "0.8.7",
+  "version": "0.8.8",
   "identifier": "com.readycheck.app",
   "build": {"frontendDist": "../tauri-ui"},
   "app": {

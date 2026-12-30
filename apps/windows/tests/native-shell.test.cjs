@@ -42,8 +42,18 @@ app.whenReady().then(async()=>{
   await run('window.readyCheck.updatePrefs({widgetDisplayMode:"capsule"})');
   await until(()=>!widget.isVisible());
   assert.equal(prefs.load().widgetDisplayMode,"capsule");
-  const first=await run("currentState.lastAttemptAt");
+  const now=Date.now;
+  const deadline=now()+60000;
+  await run(`window.readyCheck.updatePrefs({snoozeUntil:${deadline}})`);
   powerMonitor.emit("resume");
+  assert.equal(prefs.load().snoozeUntil,deadline);
+  await until(()=>run("currentState.lastAttemptAt").then(Boolean));
+  const first=await run("currentState.lastAttemptAt");
+  try {
+    Date.now=()=>now()+120000;
+    powerMonitor.emit("resume");
+  } finally {Date.now=now;}
+  assert.equal(prefs.load().snoozeUntil,0);
   await until(()=>run("currentState.lastAttemptAt").then(value=>value&&value!==first));
   await run('go({page:"alerts"})');
   assert(await run('byID("alerts").open'));

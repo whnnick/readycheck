@@ -1,4 +1,16 @@
-# 0.1.97 plan: reliable connection and notifications
+# 0.8.8 · Windows stability
+
+[Plan](versions/0.8.8/PLAN.md) · [QA](versions/0.8.8/QA.md)
+
+Handle failed WebView2 loads without assuming sign-out, wait for profile cleanup on disconnect and repair an existing ReadyCheck startup path on manual launch after relocation.
+
+Windows listens for resume messages in the background, groups notifications until one second of quiet, refreshes usage and reconciles snooze deadlines.
+
+---
+
+<a id="archive-0197"></a>
+
+## Archive / 历史计划 · 0.1.97 plan: reliable connection and notifications
 
 [中文](NEXT_RELEASE.zh-CN.md) | [Documentation](../README.md#documentation)
 

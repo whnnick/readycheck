@@ -25,19 +25,25 @@ class Studio {
         }
       });
       web.on("did-fail-load",(_e,code,_desc,_url,main)=>{
-        if(main && code!==-3){this.epoch++;this.change(null);}
+        if(main && code!==-3 && this.window===win){this.epoch++;this.change({error:"failed"});}
       });
       web.on("did-finish-load",()=>this.observe());
       web.on("did-navigate-in-page",()=>this.observe());
       win.on("close",e=>{if(this.window){e.preventDefault();win.hide();this.observe();}});
-      web.loadURL(origin).catch(()=>{});
+      this.navigate(win);
     }
     if(show){this.window.show();this.observe();}
+  }
+  navigate(win){
+    const epoch=this.epoch;
+    win.webContents.loadURL(origin,{extraHeaders:"Cache-Control: no-cache\n"}).catch(()=>{
+      if(win===this.window && epoch===this.epoch)this.change({error:"failed"});
+    });
   }
   refresh(){
     if(!this.window)return this.open(false);
     if(this.window.isVisible())this.observe();
-    else this.window.webContents.loadURL(origin,{extraHeaders:"Cache-Control: no-cache\n"}).catch(()=>{});
+    else this.navigate(this.window);
   }
   observe(){
     const epoch=++this.epoch;

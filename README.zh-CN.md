@@ -3,12 +3,14 @@
 <h1 align="center">ReadyCheck</h1>
 <p align="center"><strong>Codex 还剩多少额度，什么时候重置，一眼看清。</strong></p>
 <p align="center">以 Codex 为核心的轻量、免费、开源监控工具：额度、Token 用量、账户权益与提醒。</p>
-<p align="center"><a href="https://github.com/whnnick/readycheck/tree/v0.8.7"><img src="https://img.shields.io/badge/source-0.8.7-3979ef" alt="源码 0.8.7"></a> <a href="docs/INSTALL.zh-CN.md"><img src="https://img.shields.io/badge/macOS-14%2B-172333" alt="macOS 14+"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/whnnick/readycheck" alt="MIT 许可"></a></p>
-<p align="center"><a href="#从这里开始">从这里开始</a> · <a href="docs/versions/0.8.7/RELEASE_NOTES.zh-CN.md">当前更新</a> · <a href="docs/versions/0.8.7/QA.zh-CN.md">验收与边界</a> · <a href="docs/VERSIONS.md">版本索引</a></p>
+<p align="center"><a href="https://github.com/whnnick/readycheck/tree/v0.8.8"><img src="https://img.shields.io/badge/source-0.8.8-3979ef" alt="源码 0.8.8"></a> <a href="docs/INSTALL.zh-CN.md"><img src="https://img.shields.io/badge/macOS-14%2B-172333" alt="macOS 14+"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/whnnick/readycheck" alt="MIT 许可"></a></p>
+<p align="center"><a href="#从这里开始">从这里开始</a> · <a href="docs/versions/0.8.8/RELEASE_NOTES.zh-CN.md">当前更新</a> · <a href="docs/versions/0.8.8/QA.zh-CN.md">验收与边界</a> · <a href="docs/VERSIONS.md">版本索引</a></p>
 
 Windows x64 需要 WebView2 Runtime。先退出旧版，将 ZIP 完整解压到新目录，保留 service 文件夹，运行 ReadyCheck.exe。首次从 Electron 版迁移时复制偏好和历史。请重新连接 Codex、DeepSeek、Muse 和 Tripo Studio，按需重新授权自动用卡。Claude Code 继续读取本地 CLI。旧数据保留，回退时先退出新版。
 
-**ReadyCheck 0.8.7** Windows 改用 Tauri 2 和系统 WebView2，保留原界面和本地 Node 后台。任务栏常驻条在窗口层级变化时检查遮挡，避开可识别的播放器窗口。Mac 延续原生界面、钥匙串组件和偏好。 [发布说明](docs/versions/0.8.7/RELEASE_NOTES.zh-CN.md)
+[0.8.8 · Windows 稳定性](docs/versions/0.8.8/PLAN.zh-CN.md)
+
+**ReadyCheck 0.8.8** Windows 启动时遇到网络故障，Muse 和 Tripo Studio 会保留会话并重试。移动目录后手动启动一次即可更新已有自启动路径。唤醒时合并连续刷新，恢复已到期的“稍后显示”。Mac 保持原有功能。 [发布说明](docs/versions/0.8.8/RELEASE_NOTES.zh-CN.md)
 
 <img src="docs/versions/0.7.0/evidence/0.7.0-aggregate-overview-zh-CN.png" width="470" alt="聚合胶囊与侧边详情合成界面，数值均为测试数据" />
 
@@ -18,11 +20,11 @@ Windows x64 需要 WebView2 Runtime。先退出旧版，将 ZIP 完整解压到�
 
 | 通道 | 版本 | 获取方式 |
 | --- | --- | --- |
-| 稳定发布通道 | 0.8.7 | [Mac DMG](https://github.com/whnnick/readycheck/releases/download/v0.8.7/ReadyCheck-0.8.7-macos.dmg) · [Windows ZIP](https://github.com/whnnick/readycheck/releases/download/v0.8.7/ReadyCheck-0.8.7-windows-x64-portable.zip) |
-| **公开源码** | **0.8.7** | [源码 tag](https://github.com/whnnick/readycheck/tree/v0.8.7) · [发布说明](docs/versions/0.8.7/RELEASE_NOTES.zh-CN.md) |
+| 稳定发布通道 | 0.8.8 | [Mac DMG](https://github.com/whnnick/readycheck/releases/download/v0.8.8/ReadyCheck-0.8.8-macos.dmg) · [Windows ZIP](https://github.com/whnnick/readycheck/releases/download/v0.8.8/ReadyCheck-0.8.8-windows-x64-portable.zip) |
+| **公开源码** | **0.8.8** | [源码 tag](https://github.com/whnnick/readycheck/tree/v0.8.8) · [发布说明](docs/versions/0.8.8/RELEASE_NOTES.zh-CN.md) |
 | **Windows 预览版** | 0.8.1-dev.1 | [Windows x64 ZIP](https://github.com/whnnick/readycheck/releases/download/v0.8.1-dev.1/ReadyCheck-0.8.1-dev.1-windows-x64-portable.zip) |
 
-两端安装包与验收记录见[QA](docs/versions/0.8.7/QA.zh-CN.md).
+两端安装包与验收记录见[QA](docs/versions/0.8.8/QA.zh-CN.md).
 
 <p align="center"><img src="docs/versions/0.7.0/evidence/0.7.0-codex-overview-zh.png" alt="ReadyCheck 0.7.0 原生 Codex 总览：5小时与7天剩余额度、重置节点及本机历史；合成数据" width="760"></p>
 <p align="center"><sub>0.7.0 Codex 界面。所有截图均使用合成数据，不是真实账户。</sub></p>
@@ -85,8 +87,8 @@ macOS 还支持独立的 DeepSeek API Key 连接：按币种显示官方余额�
 
 | 平台 | 当前范围 |
 | --- | --- |
-| **macOS / Apple silicon / 14+** | Codex、Claude Code、Muse、DeepSeek、Tripo Studio [验收](docs/versions/0.8.7/QA.zh-CN.md) |
-| **macOS + Windows x64** | 0.8.7 · Windows 改用 Tauri 2 和系统 WebView2，保留原界面和本地 Node 后台。任务栏常驻条在窗口层级变化时检查遮挡，避开可识别的播放器窗口。Mac 延续原生界面、钥匙串组件和偏好。 [QA](docs/versions/0.8.7/QA.zh-CN.md) |
+| **macOS / Apple silicon / 14+** | Codex、Claude Code、Muse、DeepSeek、Tripo Studio [验收](docs/versions/0.8.8/QA.zh-CN.md) |
+| **macOS + Windows x64** | 0.8.8 · Windows 启动时遇到网络故障，Muse 和 Tripo Studio 会保留会话并重试。移动目录后手动启动一次即可更新已有自启动路径。唤醒时合并连续刷新，恢复已到期的“稍后显示”。Mac 保持原有功能。 [QA](docs/versions/0.8.8/QA.zh-CN.md) |
 
 其他账号、全部显示/Spaces/全屏组合、系统登录及每种真实提醒边界尚未全面验收，实际证据和发布门槛见[黑盒检查](docs/versions/0.7.0/QA.zh-CN.md)。
 

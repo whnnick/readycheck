@@ -82,7 +82,7 @@ function renderConnections(state) {
   list.innerHTML=Object.entries(capsuleModel.names).map(([id,name])=>{
     const row = rows.find(r=>r.id===id);
     const reason = state.services?.[id]?.error;
-    const error = id==="tripo"&&reason?local("登录后按 Alt 点剩余积分","Alt-click your credits after sign-in"):{login:local("需要登录","Sign in"),missing:local("未找到 claude.exe","CLI missing"),failed:local("读取失败，请重试","Read failed")}[reason];
+    const error = id==="tripo"&&reason==="login"?local("登录后按 Alt 点剩余积分","Alt-click your credits after sign-in"):{login:local("需要登录","Sign in"),missing:local("未找到 claude.exe","CLI missing"),failed:local("读取失败，请重试","Read failed")}[reason];
     const summary = row?.items.map(i=>i.value+" "+(i.unit==="pts"?local("积分","pts"):i.unit)+
       (i.resetAt && id!=="codex" ? " · "+local("重置 ","Reset ")+formatDate(i.resetAt):"")+
       (i.granted!=null ? " · "+local("赠送 ","Granted ")+i.granted+local(" · 充值 "," · Paid ")+i.paid:"")).join(" · ");

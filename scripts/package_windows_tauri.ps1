@@ -29,13 +29,34 @@ if ($Smoke) {
   if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Use a disposable hosted Windows runner for UI fixtures'}
   cargo build --locked --release --manifest-path src-tauri/Cargo.toml --features smoke
   Copy-Item "$target/release/ReadyCheck.exe" $app
-  foreach ($mode in '--readycheck-check','--readycheck-login') {
+  $runKey = 'HKCU:\Software\ReadyCheckSmoke\Run'
+  $original = $app
+  foreach ($mode in '--readycheck-check','--readycheck-upgrade','--readycheck-login','--readycheck-cleared') {
+    if ($mode -eq '--readycheck-upgrade') {
+      $app = "$stage/ReadyCheck Upgrade"
+      Move-Item -LiteralPath $original -Destination $app
+    }
+    Write-Host "Checking WebView2 $mode"
     $process = Start-Process "$app/ReadyCheck.exe" -ArgumentList $mode -PassThru
     if (!$process.WaitForExit(120000)) { $process.Kill($true); throw "WebView2 test timeout in $mode" }
     if (Test-Path "$app/ReadyCheck.smoke.txt") {Get-Content "$app/ReadyCheck.smoke.txt"}
     if ($process.ExitCode -ne 0 -or !(Test-Path "$app/ReadyCheck.smoke.txt")) {throw "WebView2 test failed in $mode ($($process.ExitCode))"}
+    $startup = (Get-Item -LiteralPath $runKey).GetValue('ReadyCheck')
+    if ($mode -eq '--readycheck-check') {
+      if ($startup) {throw 'Clean install enabled startup'}
+      Set-ItemProperty -Path $runKey -Name ReadyCheck -Value ('"' + (Resolve-Path "$app/ReadyCheck.exe").Path + '" --readycheck-login')
+    } elseif ($mode -eq '--readycheck-upgrade') {
+      if ($startup -ne ('"' + (Resolve-Path "$app/ReadyCheck.exe").Path + '" --readycheck-login')) {throw 'Startup path did not follow upgrade'}
+      Remove-ItemProperty -Path $runKey -Name ReadyCheck
+    } elseif ($mode -eq '--readycheck-login') {
+      if ($startup) {throw 'Disabled startup was re-enabled'}
+      Set-ItemProperty -Path $runKey -Name ReadyCheck -Value 'unrelated'
+    } elseif ($startup -ne 'unrelated') {throw 'Unexpected registration overwritten'}
     Remove-Item "$app/ReadyCheck.smoke.txt"
+    Start-Sleep -Seconds 2
   }
+  Move-Item -LiteralPath $app -Destination $original
+  $app = $original
 }
 cargo build --locked --release --manifest-path src-tauri/Cargo.toml
 Copy-Item "$target/release/ReadyCheck.exe" $app -Force
