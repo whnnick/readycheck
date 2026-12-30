@@ -1,0 +1,136 @@
+"use strict";
+const {EventEmitter}=require("node:events");
+const {send,sync,call}=require("./transport.cjs");
+const windows=new Map(),handlers=new Map(),notifications=new Map(),menus=new Map();
+const app=new EventEmitter(),powerMonitor=new EventEmitter(),screen=new EventEmitter();
+const ipcMain={handle:(name,fn)=>handlers.set(name,fn),on:(name,fn)=>handlers.set(name,fn)};
+const profiles={"persist:readycheck-muse":"muse","persist:readycheck-tripo-studio":"tripo"};
+const session={fromPartition:key=>({
+  setPermissionRequestHandler(){}, // Denied by WebView2 host policy.
+  clearStorageData:()=>call("clear",profiles[key]),
+  flushStorageData(){},cookies:{flushStore:async()=>{}} // Persistent WebView2 profiles own the cookie store.
+})};
+let seq=0,tray,login;
+const data=sync("paths");
+require("./migrate.cjs").migrate(data.base,data.directory);
+Object.assign(app,{
+  getPath:()=>data.directory,requestSingleInstanceLock:()=>true,whenReady:()=>Promise.resolve(),
+  setAppUserModelId(){},quit(){app.emit("before-quit");send("quit");},
+  getLoginItemSettings:()=>({openAtLogin:login??=sync("login")}),
+  setLoginItemSettings:({openAtLogin})=>{login=sync("login",openAtLogin);}
+});
+screen.getPrimaryDisplay=()=>sync("display");
+screen.getDisplayNearestPoint=point=>sync("display",point);
+screen.getDisplayMatching=({x,y,width,height})=>sync("display",{x:x+width/2,y:y+height/2});
+screen.getCursorScreenPoint=()=>sync("cursor");
+
+class BrowserWindow extends EventEmitter{
+  constructor(opts){
+    super();
+    this.label=profiles[opts.webPreferences.partition]||(opts.frame!==false?"main":opts.title?"widget":"strip");
+    windows.set(this.label,this);
+    this.bounds={x:0,y:0,width:opts.width,height:opts.height};
+    this.loading=true;
+    this.visible=false;
+    const execute=code=>call("read",this.label,code);
+    this.webContents=Object.assign(new EventEmitter(),{
+      getURL:()=>this.url||"",isLoadingMainFrame:()=>this.loading,
+      send:(channel,value)=>send("emit",this.label,channel,value),
+      setWindowOpenHandler:fn=>this.popup=fn,
+      session:session.fromPartition(opts.webPreferences.partition),
+      loadURL:url=>this.loadURL(url),executeJavaScript:execute,
+      executeJavaScriptInIsolatedWorld:(_,scripts)=>execute(scripts[0].code)
+    });
+    this.handle=sync("create",this.label,opts.width,opts.height,!!opts.alwaysOnTop);
+  }
+  loadFile(){/* The host selects a bundled page from the fixed label. */}
+  loadURL(url){this.loading=true;return call("navigate",this.label,url);}
+  reload(){send("reload",this.label);}
+  getNativeWindowHandle(){const b=Buffer.alloc(8);b.writeBigUInt64LE(BigInt(this.handle));return b;}
+  getBounds(){return this.bounds;}
+  getPosition(){return [this.bounds.x,this.bounds.y];}
+  setPosition(x,y){this.setBounds({...this.bounds,x,y});}
+  setSize(width,height){this.setBounds({...this.bounds,width,height});}
+  setBounds(b){this.bounds=b;send("bounds",this.label,b);}
+  setShape(shape){send("shape",this.label,shape);}
+  moveTop(){send("raise",this.label);}
+  setAlwaysOnTop(on){send("top",this.label,on);}
+  setVisibleOnAllWorkspaces(){} // Windows uses the current desktop.
+  showInactive(){this.visible=true;send("inactive",this.label);}
+  show(){this.visible=true;send("show",this.label);}
+  focus(){this.show();}
+  hide(){this.visible=false;send("hide",this.label);}
+  isVisible(){return this.visible;}
+  isDestroyed(){return this.dead;}
+  destroy(){
+    if(this.dead)return;
+    this.dead=true;windows.delete(this.label);
+    send("destroy",this.label);this.emit("closed");
+  }
+}
+function menu(items,key){
+  const functions=new Map();
+  function build(list){return list.map(({label,type,checked,enabled,submenu,click})=>{
+    const id=key+":"+(++seq);
+    if(click)functions.set(id,()=>click({checked:!checked}));
+    return {id,label,type,checked,enabled,submenu:submenu&&build(submenu)};
+  });}
+  const tree=build(items);
+  menus.set(key,functions);
+  send(key,tree);
+}
+const Menu={buildFromTemplate:items=>({items,popup:()=>menu(items,"popup")})};
+class Tray extends EventEmitter{
+  constructor(){super();tray=this;}
+  setToolTip(text){send("tooltip",text);}
+  setContextMenu(value){menu(value.items,"tray");}
+}
+class Notification extends EventEmitter{
+  static isSupported(){return true;}
+  constructor(options){super();this.options=options;this.id=String(++seq);}
+  show(){
+    notifications.set(this.id,this);
+    call("notify",this.id,this.options).then(()=>this.emit("show"),()=>{notifications.delete(this.id);this.emit("failed");});
+  }
+  close(){notifications.delete(this.id);send("withdraw",this.id);}
+}
+async function dispatch({event,label,value,id,channel,args}){
+  const w=windows.get(label),web=w?.webContents;
+  if(event==="invoke"){
+    try{
+      if(!w||!handlers.has(channel))throw Error("unknown channel");
+      send("result",id,await handlers.get(channel)({sender:web},...args));
+    }catch{send("result",id,null,true);}
+    return;
+  }
+  if(event==="menu")return menus.get(value.split(":")[0])?.get(value)?.();
+  if(event==="trayClick")return tray?.emit("click");
+  if(event==="second")return app.emit("second-instance");
+  if(event==="resume")return powerMonitor.emit("resume");
+  if(event==="display")return screen.emit("display-metrics-changed");
+  if(event==="notification"){
+    notifications.get(value)?.emit("click");notifications.delete(value);return;
+  }
+  if(!w)return;
+  switch(event){
+    case "ready":w.loading=false;web.emit("did-finish-load");w.emit("ready-to-show");break;
+    case "focus":w.emit("focus");break;
+    case "moved":Object.assign(w.bounds,value);w.emit("moved");break;
+    case "close":{
+      let cancel=false;w.emit("close",{preventDefault(){cancel=true;}});
+      if(!cancel)w.destroy();break;
+    }
+    case "popup":w.popup?.({url:value});break;
+    case "start":w.loading=true;w.url=value;web.emit("did-start-navigation",{},value,false,true);break;
+    case "finish":w.loading=false;w.url=value;web.emit("did-finish-load");web.emit("did-stop-loading");break;
+    case "failed":w.loading=false;web.emit("did-fail-load",{},-1,"",value,true);break;
+  }
+}
+const safeStorage={
+  isEncryptionAvailable:()=>true,
+  encryptString:text=>Buffer.from(sync("protect",text)),
+  decryptString:bytes=>sync("unprotect",Array.from(bytes))
+};
+const dialog={showOpenDialog:opts=>call("dialog",opts.properties[0]),showMessageBox:(_,opts)=>call("dialog","confirm",opts)};
+module.exports={app,screen,powerMonitor,BrowserWindow,ipcMain,Menu,Tray,Notification,session,safeStorage,dialog,dispatch,
+  nativeImage:{createFromPath:()=>({resize:()=>null})},net:{fetch:globalThis.fetch},shell:{openExternal:url=>call("open",url)}};

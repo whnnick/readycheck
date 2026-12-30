@@ -2,7 +2,7 @@
 
 const http = require("node:http");
 const path = require("node:path");
-const { app, BrowserWindow, Menu, Notification, Tray, ipcMain, nativeImage, net, shell } = require("electron");
+const { app, BrowserWindow, Menu, Notification, Tray, ipcMain, nativeImage, net, shell } = require("./platform");
 const { CodexOAuthClient } = require("./services/oauth");
 const { PrefsStore } = require("./services/prefs-store");
 const { QuotaHistoryStore } = require("./services/history-store");
@@ -157,7 +157,7 @@ function placeWidgetNearBottomRight() {
     return;
   }
 
-  const { screen } = require("electron");
+  const { screen } = require("./platform");
   const display = screen.getPrimaryDisplay();
   const bounds = display.workArea;
   const size = widgetWindow.getBounds();
@@ -187,7 +187,7 @@ function clampWidgetToWorkArea() {
     return;
   }
 
-  const { screen } = require("electron");
+  const { screen } = require("./platform");
   const display = screen.getDisplayMatching(widgetWindow.getBounds());
   const workArea = display.workArea;
   const bounds = widgetWindow.getBounds();
@@ -499,9 +499,7 @@ async function deliverTestNotification(language) {
       settled = true;
       resolve(value);
     };
-    notification.on("click", () => navigate(event.type==="resetCheck"?"settings":"notifications"));
-      if(event.type==="resetCheck")warnings.set(event.owner,notification);
-      if(event.type==="recovered")recoveries.set(event.unit,{notification,ratio:event.ratio,owner:readyState.owner});
+    notification.on("click", () => navigate("notifications"));
     notification.once("show", () => finish(true));
     notification.once("failed", () => finish(false));
     try {
@@ -688,7 +686,7 @@ function registerIpc() {
     let oauth=false;
     if(on){
       const en=readyState.prefs.language==="en";
-      const answer=await require("electron").dialog.showMessageBox(mainWindow,{
+      const answer=await require("./platform").dialog.showMessageBox(mainWindow,{
         type:"warning",buttons:en?["Cancel","Local CLI","ReadyCheck OAuth"]:["取消","本机 CLI","ReadyCheck OAuth"],defaultId:0,cancelId:0,
         message:en?"Allow automatic use of expiring reset credits?":"允许自动使用即将到期的重置卡？",
         detail:en?"ReadyCheck can spend a real reset credit in its last hour on the current Codex account, even if quota remains. This cannot be undone.":"ReadyCheck 会在当前 Codex 账号的重置卡到期前一小时内自动用卡，即使尚有额度。操作无法撤销。"
@@ -751,7 +749,7 @@ else app.whenReady().then(async () => {
   if(isWindows) createTaskbar();
   createTray();
   if (connections.enabled.muse) connections.openMuse(false);
-  const {screen} = require("electron");
+  const {screen} = require("./platform");
   for (const event of ["display-removed","display-metrics-changed"]) {
     screen.on(event,()=>capsule?.active ? capsule.sync(snapshotWithReminderHistory()) : clampWidgetToWorkArea());
   }
@@ -763,7 +761,7 @@ else app.whenReady().then(async () => {
     if(readyState.prefs.autoUpdates)checkVersion();
     setInterval(()=>{if(readyState.prefs.autoUpdates)checkVersion();},86400000);
   }
-  require("electron").powerMonitor.on("resume",()=>refreshQuota({forceSupplemental:true}).catch(()=>{}));
+  require("./platform").powerMonitor.on("resume",()=>refreshQuota({forceSupplemental:true}).catch(()=>{}));
   rateLimitMonitor = new CodexAppServerRateLimitMonitor();
   rateLimitMonitor.start(scheduleRateLimitEventRefresh);
   refreshQuota({ forceSupplemental: true }).catch(() => {});

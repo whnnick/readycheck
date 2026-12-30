@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.7 - 2026-12-30
+
+- Windows now uses Tauri 2 and system WebView2 with the existing interface and local Node service. The taskbar strip responds to stacking changes and avoids detected player windows. Mac retains its native interface, credential service and settings.
+- Windows x64 requires WebView2 Runtime. Quit the old version, extract the entire ZIP into a new directory, keep the service folder and run ReadyCheck.exe. First launch imports preferences and history from Electron. Reconnect Codex, DeepSeek, Muse and Tripo Studio and opt into automatic redemption again if needed. Claude Code continues to use the local CLI. Old data stays in place for rollback.
+
 ## 0.8.6 - 2026-12-29
 
 - On Windows, closing the main window restores the strip. If a click on empty taskbar space puts the taskbar over the strip, the next check brings the strip forward without resetting widget positions.

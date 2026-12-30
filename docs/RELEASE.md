@@ -49,10 +49,10 @@ Then package locally:
 
 ```bash
 scripts/package_dmg.sh
-scripts/package_windows_portable.sh
+pwsh -File scripts/package_windows_tauri.ps1
 ```
 
-Windows packaging requires Node.js 22.12–24 and is validated with Node.js 24. If a newer system Node is installed, set `READYCHECK_NODE_BIN` to a compatible Node executable; the script fails before packaging rather than accepting an empty Electron Packager result.
+From the 0.8.7 release, build the ZIP on Windows x64 with WebView2, Rust MSVC, Node 24 and PowerShell 7. Build the DMG on Mac. Match the Windows CI commit to the DMG and verify the ZIP contains the service directory and no Electron.
 
 `scripts/package_dmg.sh` is the only standard local packaging entry point. It cleans old `ReadyCheck-*-macos.dmg` files from `dist` before writing the current DMG.
 
@@ -120,7 +120,7 @@ In the public sync directory:
 swift test
 git diff --check
 scripts/package_dmg.sh
-scripts/package_windows_portable.sh
+pwsh -File scripts/package_windows_tauri.ps1
 find dist -maxdepth 1 -type f -o -type d
 hdiutil imageinfo dist/ReadyCheck-<version>-macos.dmg
 shasum -a 256 dist/ReadyCheck-<version>-macos.dmg
@@ -169,7 +169,7 @@ If the local network cannot upload the large Windows release zip reliably, run t
 - `tag`: `v<version>`
 - `ref`: `main`
 
-The workflow rebuilds `scripts/package_windows_portable.sh` on a GitHub runner and uploads `ReadyCheck-<version>-windows-x64-portable.zip` to the existing release.
+The workflow rebuilds `pwsh -File scripts/package_windows_tauri.ps1` on a GitHub runner and uploads `ReadyCheck-<version>-windows-x64-portable.zip` to the existing release.
 
 Verify the release by its saved ID, including drafts, and compare stable latest with the expected stage:
 

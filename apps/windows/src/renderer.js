@@ -154,8 +154,8 @@ function renderNotificationHistory(state) {
   elements.notificationHistoryOpenButton.hidden = records.length <= 3;
   elements.notificationHistoryDialogTitle.textContent = elements.notificationHistoryTitle.textContent;
   elements.notificationHistoryDisclaimer.textContent = isEnglish
-    ? "“Shown by Windows” means Electron received the system show event; banner duration still follows Windows notification settings."
-    : "“Windows 已显示”表示 Electron 收到系统 show 事件；横幅停留时间仍取决于 Windows 通知设置。";
+    ? "“Sent to Windows” means the system accepted the notification. Banner visibility depends on Windows notification settings."
+    : "“已提交给 Windows”表示系统已接收通知。是否显示横幅取决于 Windows 通知设置。";
   elements.notificationHistoryList.innerHTML = notificationHistoryMarkup(records.slice(0, 3), isEnglish);
   elements.notificationHistoryDialogList.innerHTML = notificationHistoryMarkup(records, isEnglish);
 }
@@ -197,7 +197,7 @@ function notificationHistoryMarkup(records, isEnglish) {
 function notificationHistoryStatus(status, isEnglish) {
   if(status==="withdrawn")return {icon:"✓",label:isEnglish?"Withdrawn":"已撤回"};
   if (status === "delivered") {
-    return { icon: "✓", label: isEnglish ? "Shown by Windows" : "Windows 已显示" };
+    return { icon: "✓", label: isEnglish ? "Sent to Windows" : "已提交给 Windows" };
   }
   if (status === "failed") {
     return { icon: "!", label: isEnglish ? "Delivery failed" : "投递失败" };
@@ -810,7 +810,7 @@ function oauthStatusText(state) {
   if (state.connected) {
     return local("Codex 已连接。刷新只读取用量数据，不调用模型。","Connected. Refresh reads usage without running a model.");
   }
-  return local("通过 Codex OAuth 授权，token 使用 Electron safeStorage 加密保存。刷新只读取用量数据，不调用模型。","Codex uses OAuth and encrypted local storage. Refresh only reads usage.");
+  return local("通过 Codex OAuth 授权，凭据由 Windows 加密保存。刷新只读取用量数据，不调用模型。","Codex uses OAuth and encrypted local storage. Refresh only reads usage.");
 }
 
 async function updatePrefs(partial) {

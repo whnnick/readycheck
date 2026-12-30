@@ -13,7 +13,7 @@
       <button data-page="usage">用量</button>
       <button data-page="notifications">通知记录</button>
       <button data-page="settings">设置</button>
-      <small>Windows · 0.8.6</small>
+      <small>Windows · 0.8.7</small>
     </nav>
     <main class="app-shell">
       <section class="hero glass">
@@ -143,7 +143,7 @@
               <button id="disconnectButton">断开</button>
             </div>
           </div>
-          <p id="oauthStatusText" class="muted">通过 Codex OAuth 授权，token 使用 Electron safeStorage 加密保存。刷新只读取用量数据，不调用模型。</p>
+          <p id="oauthStatusText" class="muted">通过 Codex OAuth 授权，凭据由 Windows 加密保存。刷新只读取用量数据，不调用模型。</p>
         </article>
 
         <article class="glass panel">
@@ -164,7 +164,7 @@
         <h2 id="notificationHistoryDialogTitle">通知记录</h2>
         <button id="notificationHistoryCloseButton">关闭</button>
       </header>
-      <p class="muted" id="notificationHistoryDisclaimer">“Windows 已显示”表示 Electron 收到系统 show 事件；横幅停留时间仍取决于 Windows 通知设置。</p>
+      <p class="muted" id="notificationHistoryDisclaimer">“已提交给 Windows”表示系统已接收通知。是否显示横幅取决于 Windows 通知设置。</p>
       <div id="notificationHistoryDialogList" class="notification-history-dialog-list"></div>
     </dialog>
     <script src="./language.js"></script>

@@ -49,10 +49,10 @@ rg -n "0\\.1\\.<上一版>|ReadyCheck-0\\.1\\.<上一版>" README.md README.zh-C
 
 ```bash
 scripts/package_dmg.sh
-scripts/package_windows_portable.sh
+pwsh -File scripts/package_windows_tauri.ps1
 ```
 
-Windows 打包要求 Node.js 22.12–24，并使用 Node.js 24 验证。如果系统安装了更新的 Node，请用 `READYCHECK_NODE_BIN` 指定兼容的 Node 可执行文件；脚本会在打包前失败，不再接受 Electron Packager 未生成产物的假成功结果。
+从 0.8.7 正式版起，Windows 构建在 Windows x64 上运行，使用 WebView2、Rust MSVC、Node 24 和 PowerShell 7。Mac 上仅构建 DMG。核对 Windows CI 与 DMG 使用同一提交，检查 ZIP 包含服务目录且没有 Electron。
 
 `scripts/package_dmg.sh` 是标准本地打包入口。它会在写入当前版本 DMG 前自动清理 `dist` 中的旧 `ReadyCheck-*-macos.dmg`。
 
@@ -120,7 +120,7 @@ scripts/sync_public_repo.sh --apply
 swift test
 git diff --check
 scripts/package_dmg.sh
-scripts/package_windows_portable.sh
+pwsh -File scripts/package_windows_tauri.ps1
 find dist -maxdepth 1 -type f -o -type d
 hdiutil imageinfo dist/ReadyCheck-<version>-macos.dmg
 shasum -a 256 dist/ReadyCheck-<version>-macos.dmg
@@ -169,7 +169,7 @@ gh release edit v<version> --repo whnnick/readycheck --verify-tag --draft=false 
 - `tag`：`v<version>`
 - `ref`：`main`
 
-该 workflow 会在 GitHub runner 上重新执行 `scripts/package_windows_portable.sh`，并把 `ReadyCheck-<version>-windows-x64-portable.zip` 上传到已有 release。
+该 workflow 会在 GitHub runner 上重新执行 `pwsh -File scripts/package_windows_tauri.ps1`，并把 `ReadyCheck-<version>-windows-x64-portable.zip` 上传到已有 release。
 
 按已保存的 Release ID 核对本次状态（包括草稿），并按阶段核对稳定 latest：
 

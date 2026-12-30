@@ -1,0 +1,13 @@
+{
+  "productName": "ReadyCheck",
+  "version": "0.8.7",
+  "identifier": "com.readycheck.app",
+  "build": {"frontendDist": "../tauri-ui"},
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' asset: data:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {"active": false, "icon": ["../src/readycheck.ico"]}
+}

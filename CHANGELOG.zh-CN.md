@@ -1,5 +1,10 @@
 # 更新日志
 
+## 0.8.7 - 2026-12-30
+
+- Windows 改用 Tauri 2 和系统 WebView2，保留原界面和本地 Node 后台。任务栏常驻条在窗口层级变化时检查遮挡，避开可识别的播放器窗口。Mac 延续原生界面、钥匙串组件和偏好。
+- Windows x64 需要 WebView2 Runtime。先退出旧版，将 ZIP 完整解压到新目录，保留 service 文件夹，运行 ReadyCheck.exe。首次从 Electron 版迁移时复制偏好和历史。请重新连接 Codex、DeepSeek、Muse 和 Tripo Studio，按需重新授权自动用卡。Claude Code 继续读取本地 CLI。旧数据保留，回退时先退出新版。
+
 ## 0.8.6 - 2026-12-29
 
 - Windows 关闭主窗口后会恢复任务栏横条。单击任务栏空白处后，如果任务栏盖住了横条，ReadyCheck 会在下次检测时将横条移回前面，无需重置组件位置。
