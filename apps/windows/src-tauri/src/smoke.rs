@@ -93,6 +93,7 @@ fn check(app: &App) -> Result<()> {
     if !strip.is_visible()? || !widget.is_visible()? {
         return Err("inactive windows".into());
     }
+    strip::check(strip.hwnd()?.0, main.hwnd()?.0)?;
     main.close()?;
     std::thread::sleep(Duration::from_secs(2));
     if app.get_webview_window("main").is_some() || app.tray_by_id("readycheck").is_none() {
@@ -112,7 +113,7 @@ pub fn start(app: App) {
     std::thread::spawn(move || {
         let result = check(&app);
         let log = std::env::current_exe().unwrap().with_extension("smoke.txt");
-        let _=std::fs::write(log,match &result{Ok(())=>"WebView2 main, five services, widget, strip, DPAPI, preferences and tray restore passed".into(),Err(e)=>e.to_string()});
+        let _=std::fs::write(log,match &result{Ok(())=>"WebView2 main, five services, widget, strip event recovery, DPAPI, preferences and tray restore passed".into(),Err(e)=>e.to_string()});
         app.exit(if result.is_ok() { 0 } else { 2 });
     });
 }

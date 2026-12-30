@@ -1,4 +1,4 @@
-# 0.9.0-dev.1 双端核对 / Platform checks
+# 0.9.0-dev.2 双端核对 / Platform checks
 
 [Matrix / 对照表](../../PARITY.md) · [QA](QA.md) · [验收](QA.zh-CN.md)
 

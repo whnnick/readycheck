@@ -3,6 +3,6 @@ import XCTest
 
 final class ScaffoldTests: XCTestCase {
     func testCoreVersionIsDefined() {
-        XCTAssertEqual(ReadyCheckCore.version, "0.9.0-dev.1")
+        XCTAssertEqual(ReadyCheckCore.version, "0.9.0-dev.2")
     }
 }

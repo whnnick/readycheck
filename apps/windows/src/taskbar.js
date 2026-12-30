@@ -122,7 +122,14 @@ class Taskbar {
       this.received=true;
       let result;
       try{result=JSON.parse(line);}catch{result=null;}
-      this.ranges=result?.ranges ?? [];
+      // Explorer can temporarily return an empty tree while handling a click.
+      const ranges=result?.ranges ?? [];
+      if(!validRanges(ranges) && validRanges(this.ranges) && this.win.isVisible()){
+        if(result?.covered===true)this.raise();
+        if(!this.missed){this.missed=true;return;}
+      }
+      this.missed=false;
+      this.ranges=ranges;
       this.layout();
       if(result?.covered===true)this.raise();
     });

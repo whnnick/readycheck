@@ -94,6 +94,10 @@ fn create(app: &App, label: &str, a: &V) -> Result<V> {
             });
     }
     let win = builder.build()?;
+    if label == "strip" {
+        let hwnd = win.hwnd()?.0 as usize;
+        app.run_on_main_thread(move || strip::install(hwnd))?;
+    }
     let handle = app.clone();
     let id = label.to_string();
     win.on_window_event(move |e| match e {
@@ -101,6 +105,7 @@ fn create(app: &App, label: &str, a: &V) -> Result<V> {
             api.prevent_close();
             event(&handle, &id, "close", V::Null);
         }
+        WindowEvent::Destroyed if id == "strip" => strip::remove(),
         WindowEvent::Focused(true) => event(&handle, &id, "focus", V::Null),
         WindowEvent::ScaleFactorChanged { .. } => event(&handle, &id, "display", V::Null),
         WindowEvent::Moved(pos) if id == "widget" => {

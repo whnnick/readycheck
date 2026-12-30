@@ -44,6 +44,14 @@ try {
   assert.equal(bar.reason,"checking");
   report(children[0],occupied);
   assert(win.visible);
+  report(children[0],[]);
+  assert(win.visible,"one missing Explorer sample must not flash the strip");
+  report(children[0],occupied);
+  report(children[0],[]);
+  assert(win.visible);
+  report(children[0],[]);
+  assert(!win.visible,"persistent probe failure must stop using stale geometry");
+  report(children[0],occupied);
   const initial=win.raises;
   report(children[0],occupied,true);
   assert.equal(win.raises,initial+1,"Explorer can cover a still-visible strip at unchanged bounds");

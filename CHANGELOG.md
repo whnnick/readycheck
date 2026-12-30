@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0-dev.2 - 2026-12-30
+
+- The Windows strip now checks stacking when the foreground or window order changes. A single missing Explorer reading keeps the previous placement.
+
 ## 0.9.0-dev.1 - 2026-12-30
 
 - The Windows development build uses Tauri 2 and system WebView2 with the existing UI and Node service. Mac remains native. [QA](docs/versions/0.9.0/QA.md)

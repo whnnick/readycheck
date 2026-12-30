@@ -19,7 +19,7 @@ EXECUTABLE_TARGET="${MACOS_DIR}/ReadyCheckApp"
 ICONSET_DIR="${BUILD_DIR}/ReadyCheck.iconset"
 ICON_SOURCE="${BUILD_DIR}/ReadyCheckIcon1024.png"
 ICON_ARCHIVE="${BUILD_DIR}/ReadyCheck.icns"
-VERSION="0.9.0-dev.1"
+VERSION="0.9.0-dev.2"
 BUILD_VERSION="${VERSION}"
 SWIFT_PRODUCT_ARGS=(--product ReadyCheckApp)
 case "${1:-}" in

@@ -2,6 +2,7 @@
 mod desktop;
 #[cfg(feature = "smoke")]
 mod smoke;
+mod strip;
 mod views;
 use serde_json::{json, Value as V};
 use std::{
