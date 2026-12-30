@@ -52,6 +52,14 @@ async fn bridge(window: View, channel: String, args: Vec<V>) -> std::result::Res
             window.start_dragging().map_err(|_| ())?;
             return Ok(V::Null);
         }
+        "readycheck:update-prefs"
+            if label == "widget"
+                && args.len() == 1
+                && args[0].as_object().is_some_and(|prefs| prefs.len() == 1)
+                && matches!(
+                    args[0]["widgetDisplayMode"].as_str(),
+                    Some("capsule" | "compact" | "detailed")
+                ) => {}
         "readycheck:capsule"
         | "readycheck:get-state"
         | "readycheck:refresh"

@@ -63,6 +63,20 @@ fn check(app: &App) -> Result<()> {
         return Err("preferences".into());
     }
     let widget = find("widget")?;
+    for mode in ["detailed", "compact"] {
+        widget.eval(format!(
+            "document.querySelector('[data-widget-mode-option={mode}]').click()"
+        ))?;
+        for _ in 0..50 {
+            if views::eval(&main, "currentState.prefs.widgetDisplayMode".into())? == mode {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        if views::eval(&main, "currentState.prefs.widgetDisplayMode".into())? != mode {
+            return Err(format!("widget switch to {mode}").into());
+        }
+    }
     let strip = find("strip")?;
     views::handle(
         app,

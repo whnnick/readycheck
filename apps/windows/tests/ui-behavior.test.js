@@ -75,7 +75,7 @@ assert.match(styles, /\.chart-bar\.delta\s*\{/);
 assert.match(styles, /\.usage-chart\.switching\s*\{/);
 assert.match(styles, /button\.usage-metric\.selected\s*\{[^}]*border-color:\s*transparent;/s);
 assert.match(renderer, /function renderNotificationHistory\(state\)/);
-assert.match(renderer, /Windows 已显示/);
+assert.match(renderer, /已提交给 Windows/);
 assert.match(renderer, /testNotification\(\)/);
 assert.match(renderer, /历史送达未验证/);
 assert.match(renderer, /旧版未保存送达凭证，不代表重置读取失败/);
