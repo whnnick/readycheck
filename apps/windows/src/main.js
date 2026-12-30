@@ -765,7 +765,12 @@ else app.whenReady().then(async () => {
     if(readyState.prefs.autoUpdates)checkVersion();
     setInterval(()=>{if(readyState.prefs.autoUpdates)checkVersion();},86400000);
   }
-  require("./platform").powerMonitor.on("resume",()=>refreshQuota({forceSupplemental:true}).catch(()=>{}));
+  require("./platform").powerMonitor.on("resume",()=>{
+    const deadline=readyState.prefs.snoozeUntil;
+    if(deadline && deadline<=Date.now())updatePrefs({snoozeUntil:0});
+    else if(deadline)scheduleSnooze();
+    refreshQuota({forceSupplemental:true}).catch(()=>{});
+  });
   rateLimitMonitor = new CodexAppServerRateLimitMonitor();
   rateLimitMonitor.start(scheduleRateLimitEventRefresh);
   refreshQuota({ forceSupplemental: true }).catch(() => {});

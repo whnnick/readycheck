@@ -9,7 +9,7 @@ const session={fromPartition:key=>({
   setPermissionRequestHandler(){}, // Denied by WebView2 host policy.
   clearStorageData:()=>call("clear",profiles[key])
 })};
-let seq=0,tray,login;
+let seq=0,tray,login,resumeTimer;
 const data=sync("paths");
 require("./migrate.cjs").migrate(data.base,data.directory);
 Object.assign(app,{
@@ -125,7 +125,11 @@ async function dispatch({event,label,value,id,channel,args}){
   if(event==="menu")return menus.get(value.split(":")[0])?.get(value)?.();
   if(event==="trayClick")return tray?.emit("click");
   if(event==="second")return app.emit("second-instance");
-  if(event==="resume")return powerMonitor.emit("resume");
+  if(event==="resume"){
+    clearTimeout(resumeTimer);
+    resumeTimer=setTimeout(()=>powerMonitor.emit("resume"),1000);
+    return;
+  }
   if(event==="display")return screen.emit("display-metrics-changed");
   if(event==="notification"){
     notifications.get(value)?.emit("click");notifications.delete(value);return;

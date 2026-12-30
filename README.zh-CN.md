@@ -8,7 +8,7 @@
 
 Windows x64 需要 WebView2 Runtime。先退出旧版，将 ZIP 完整解压到新目录，保留 service 文件夹，运行 ReadyCheck.exe。首次从 Electron 版迁移时复制偏好和历史。请重新连接 Codex、DeepSeek、Muse 和 Tripo Studio，按需重新授权自动用卡。Claude Code 继续读取本地 CLI。旧数据保留，回退时先退出新版。
 
-[0.8.8-dev.1 · Windows 稳定性](docs/versions/0.8.8/PLAN.zh-CN.md)
+[0.8.8-dev.2 · Windows 稳定性](docs/versions/0.8.8/PLAN.zh-CN.md)
 
 **ReadyCheck 0.8.7** Windows 改用 Tauri 2 和系统 WebView2，保留原界面和本地 Node 后台。任务栏常驻条在窗口层级变化时检查遮挡，避开可识别的播放器窗口。Mac 延续原生界面、钥匙串组件和偏好。 [发布说明](docs/versions/0.8.7/RELEASE_NOTES.zh-CN.md)
 

@@ -2,7 +2,9 @@
 
 [简体中文](WINDOWS.zh-CN.md) · [Windows QA](WINDOWS_QA.md) · [Version channels](../README.md#choose-your-version)
 
-The 0.8.7 release uses Tauri 2 and system WebView2. Quit the previous app before extraction and launch. Preferences and history are copied on first use. Reconnect credentials and web accounts. [0.8.7](versions/0.8.7/PLAN.md)
+The 0.8.7 release uses Tauri 2 and system WebView2. Quit the previous app before extraction and launch. When migrating from Electron, preferences and history are copied. Reconnect credentials and web accounts once. [0.8.7](versions/0.8.7/PLAN.md)
+
+[0.8.8 development upgrade and recovery](versions/0.8.8/PLAN.md) · [Device checks](versions/0.8.8/QA.md)
 
 Extract and run ReadyCheck.exe. Connect and select services in Overview. Settings controls the capsule, always-on-top and Codex period. Minimal migrates to Capsule and Detailed stays available. Open the tray menu to restore hidden services. Hover to preview, click to pin, press Escape to collapse or drag near a screen edge to snap.
 

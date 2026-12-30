@@ -2,7 +2,7 @@
 
 | Channel / 通道 | Current version / 当前版本 | Evidence / 入口 |
 | --- | --- | --- |
-| Development / 开发中 | 0.8.8-dev.1 | [Plan](versions/0.8.8/PLAN.md) / [计划](versions/0.8.8/PLAN.zh-CN.md) · [QA](versions/0.8.8/QA.md) / [验收](versions/0.8.8/QA.zh-CN.md) |
+| Development / 开发中 | 0.8.8-dev.2 | [Plan](versions/0.8.8/PLAN.md) / [计划](versions/0.8.8/PLAN.zh-CN.md) · [QA](versions/0.8.8/QA.md) / [验收](versions/0.8.8/QA.zh-CN.md) |
 | Windows WebView2 preview archive / 迁移预览存档 | 0.9.0-dev.3 | [Plan](versions/0.9.0/PLAN.md) / [计划](versions/0.9.0/PLAN.zh-CN.md) · [QA](versions/0.9.0/QA.md) / [验收](versions/0.9.0/QA.zh-CN.md) |
 | [Parity / 双端对照](PARITY.md) | 0.8.7 | [Plan](versions/0.8.7/PLAN.md) / [计划](versions/0.8.7/PLAN.zh-CN.md) · [QA](versions/0.8.7/QA.md) / [验收](versions/0.8.7/QA.zh-CN.md) · [Evidence / 核对记录](versions/0.8.7/PARITY.md) |
 | [0.8.6](versions/0.8.6/PARITY.md) | 0.8.6 | [QA](versions/0.8.6/QA.md) / [验收](versions/0.8.6/QA.zh-CN.md) |
@@ -166,7 +166,7 @@ The following entries preserve the state recorded for each older version. / 下�
 - [0.1.99 acceptance](versions/0.1.99/QA.md) | [中文验收](versions/0.1.99/QA.zh-CN.md)
 - [0.1.98 plan](versions/0.1.98/PLAN.md) | [中文计划](versions/0.1.98/PLAN.zh-CN.md)
 - [0.1.98 acceptance](versions/0.1.98/QA.md) | [中文验收](versions/0.1.98/QA.zh-CN.md)
-- [0.1.97 plan](NEXT_RELEASE.md) | [中文计划](NEXT_RELEASE.zh-CN.md)
+- [0.1.97 plan](NEXT_RELEASE.md#archive-0197) | [中文计划](NEXT_RELEASE.zh-CN.md#archive-0197)
 - [Existing release QA](QA.md) | [历史验收](QA.zh-CN.md)
 
 0.3.0 release readiness: [itemized audit](versions/0.3.0/RELEASE_AUDIT.md) · [逐项发布审计](versions/0.3.0/RELEASE_AUDIT.zh-CN.md).

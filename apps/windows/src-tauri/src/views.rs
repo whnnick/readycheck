@@ -8,7 +8,43 @@ use webview2_com::{
     NavigationCompletedEventHandler,
 };
 use windows_core::{Interface, PWSTR};
-use windows_sys::Win32::{Graphics::Gdi::*, UI::WindowsAndMessaging::*};
+use windows_sys::Win32::{
+    Foundation::HWND,
+    Graphics::Gdi::*,
+    UI::{
+        Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
+        WindowsAndMessaging::*,
+    },
+};
+
+// The widget outlives the main window, including when all services are hidden.
+thread_local! {
+    static WAKE_APP: std::cell::RefCell<Option<App>> = const { std::cell::RefCell::new(None) };
+}
+
+unsafe extern "system" fn widget_proc(
+    hwnd: HWND,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+    id: usize,
+    _: usize,
+) -> isize {
+    if msg == WM_POWERBROADCAST
+        && matches!(
+            wp as u32,
+            PBT_APMRESUMEAUTOMATIC | PBT_APMRESUMESUSPEND | PBT_APMRESUMECRITICAL
+        )
+    {
+        if let Some(app) = WAKE_APP.with(|slot| slot.borrow().clone()) {
+            tauri::async_runtime::spawn_blocking(move || event(&app, "", "resume", V::Null));
+        }
+    } else if msg == WM_NCDESTROY {
+        RemoveWindowSubclass(hwnd, Some(widget_proc), id);
+        WAKE_APP.with(|slot| slot.borrow_mut().take());
+    }
+    DefSubclassProc(hwnd, msg, wp, lp)
+}
 
 pub fn local(url: &Url) -> bool {
     matches!(url.scheme(), "http" | "https")
@@ -149,6 +185,15 @@ fn create(app: &App, label: &str, a: &V) -> Result<V> {
             let _ = tx.send(result);
         })?;
         rx.recv_timeout(Duration::from_secs(5))??;
+    }
+    if label == "widget" {
+        let hwnd = win.hwnd()?.0 as usize;
+        let owner = app.clone();
+        app.run_on_main_thread(move || unsafe {
+            if SetWindowSubclass(hwnd as HWND, Some(widget_proc), 1, 0) != 0 {
+                WAKE_APP.with(|slot| slot.replace(Some(owner)));
+            }
+        })?;
     }
     if label == "strip" {
         let hwnd = win.hwnd()?.0 as usize;

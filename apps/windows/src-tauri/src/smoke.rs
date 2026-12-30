@@ -78,6 +78,36 @@ fn check(app: &App) -> Result<()> {
         }
         profiles(app, "login")?;
         std::fs::remove_file(sample)?;
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            PostMessageW, PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, WM_POWERBROADCAST,
+        };
+        views::eval(
+            &widget,
+            r#"(()=>{
+        let last=currentState.lastAttemptAt;
+        window.__wakeCount=0;
+        window.readyCheck.onState(s=>{
+            if(s.lastAttemptAt && s.lastAttemptAt!==last){
+                last=s.lastAttemptAt;
+                window.__wakeCount++;
+            }
+        });
+        return true;
+    })()"#
+                .into(),
+        )?;
+        for reason in [PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND] {
+            if unsafe { PostMessageW(widget.hwnd()?.0, WM_POWERBROADCAST, reason as usize, 0) } == 0
+            {
+                return Err("post wake".into());
+            }
+        }
+        std::thread::sleep(Duration::from_millis(2600));
+        if views::eval(&widget, "window.__wakeCount".into())? != json!(1)
+            || app.get_webview_window("main").is_some()
+        {
+            return Err("background wake refresh".into());
+        }
         event(app, "", "trayClick", V::Null);
         find("main")?;
         return Ok(());

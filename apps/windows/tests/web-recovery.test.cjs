@@ -21,6 +21,17 @@ test("Tauri cold start, timeout, retry, isolation and disconnect",async t=>{
   };
   require.cache[require.resolve("../host/transport.cjs")]={loaded:true,exports:transport};
   const runtime=require("../host/runtime.cjs");
+  let wakes=0;
+  runtime.powerMonitor.on("resume",()=>wakes++);
+  await runtime.dispatch({event:"resume"});
+  await runtime.dispatch({event:"resume"});
+  t.mock.timers.tick(999);
+  assert.equal(wakes,0);
+  t.mock.timers.tick(1);
+  assert.equal(wakes,1);
+  await runtime.dispatch({event:"resume"});
+  t.mock.timers.tick(1000);
+  assert.equal(wakes,2);
   require.cache[require.resolve("../src/platform")]={loaded:true,exports:runtime};
   const {Connections}=require("../src/services/connections");
   assert.equal(runtime.app.getLoginItemSettings().openAtLogin,false);

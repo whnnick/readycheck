@@ -2,7 +2,9 @@
 
 [English](WINDOWS.md) · [Windows QA](WINDOWS_QA.zh-CN.md) · [版本通道](../README.zh-CN.md#选择版本)
 
-0.8.7 正式版使用 Tauri 2 和系统 WebView2。先退出旧版，再解压运行新版。首次启动复制偏好和历史，凭据与网页登录需重新连接。 [0.8.7](versions/0.8.7/PLAN.zh-CN.md)
+0.8.7 正式版使用 Tauri 2 和系统 WebView2。先退出旧版，再解压运行新版。首次从 Electron 版迁移会复制偏好和历史，凭据与网页登录需重新连接。 [0.8.7](versions/0.8.7/PLAN.zh-CN.md)
+
+[0.8.8 开发版升级与恢复规则](versions/0.8.8/PLAN.zh-CN.md) · [实机检查](versions/0.8.8/QA.zh-CN.md)
 
 解压后运行 ReadyCheck.exe。总览中登录各服务并勾选需要的行。在设置中选择气泡、置顶及 Codex 周期。旧极简模式会自动切换到气泡，原详细模式保留。未登录或全关闭时从托盘打开主窗口恢复。悬停预览，点击固定，Esc 收起。拖动气泡靠近屏幕边缘后松开即可贴边。
 

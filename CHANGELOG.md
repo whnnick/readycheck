@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.8-dev.2 - 2026-12-30
+
+- Windows listens for resume messages in the background, groups notifications until one second of quiet, refreshes usage and reconciles snooze deadlines.
+
 ## 0.8.8-dev.1 - 2026-12-30
 
 - Handle failed WebView2 loads without assuming sign-out, wait for profile cleanup on disconnect and repair an existing ReadyCheck startup path on manual launch after relocation.

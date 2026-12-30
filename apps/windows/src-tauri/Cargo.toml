@@ -1,6 +1,6 @@
 [package]
 name = "readycheck"
-version = "0.8.8-dev.1"
+version = "0.8.8-dev.2"
 edition = "2021"
 build = "build.rs"
 
@@ -24,7 +24,7 @@ windows = { version = "0.61", features = ["Data_Xml_Dom", "UI_Notifications", "F
 webview2-com = "0.39"
 windows-core = "0.62"
 winreg = "0.55"
-windows-sys = { version = "0.61", features = ["Win32_UI_Accessibility","Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Security_Cryptography", "Win32_System_Memory", "Win32_System_Threading"] }
+windows-sys = { version = "0.61", features = ["Win32_UI_Shell","Win32_UI_Accessibility","Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_Security_Cryptography", "Win32_System_Memory", "Win32_System_Threading"] }
 
 [profile.release]
 strip = true
