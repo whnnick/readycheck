@@ -1,5 +1,56 @@
 // Compiled only in the disposable Windows runner, never in the distributed binary.
 use super::*;
+// Same local origin in both WebView2 profiles. Only synthetic markers in hosted CI.
+fn profiles(app: &App, phase: &str) -> Result<()> {
+    for label in ["muse", "tripo"] {
+        views::handle(
+            app,
+            "create",
+            &json!([label, 400, 300, false, "profile-fixture"]),
+        )?;
+        let w = app.get_webview_window(label).ok_or("profile missing")?;
+        let mut ready = false;
+        for _ in 0..100 {
+            if views::eval(
+                &w,
+                "location.pathname==='/readycheck.png' && document.readyState==='complete'".into(),
+            )
+            .ok()
+                == Some(json!(true))
+            {
+                ready = true;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        if !ready {
+            return Err(format!("{label} profile load").into());
+        }
+        let read = || {
+            views::eval(&w,"[localStorage.getItem('rc_test'),document.cookie.split('; ').find(s=>s.startsWith('rc_test='))||null]".into())
+        };
+        let marker = json!([label, format!("rc_test={label}")]);
+        let expected = if phase == "move" || (phase == "login" && label == "tripo") {
+            marker.clone()
+        } else {
+            json!([null, null])
+        };
+        if read()? != expected {
+            return Err(format!("{label} profile isolation or persistence in {phase}").into());
+        }
+        if phase == "seed" {
+            views::eval(&w,format!("localStorage.setItem('rc_test','{label}');document.cookie='rc_test={label}; Max-Age=3600; Path=/';true"))?;
+            if read()? != marker {
+                return Err(format!("{label} marker write").into());
+            }
+        } else if (phase == "move" && label == "muse") || (phase == "login" && label == "tripo") {
+            views::handle(app, "clear", &json!([label]))?;
+        }
+        views::handle(app, "destroy", &json!([label]))?;
+    }
+    Ok(())
+}
+
 fn check(app: &App) -> Result<()> {
     let find = |id: &str| {
         for _ in 0..150 {
@@ -25,12 +76,21 @@ fn check(app: &App) -> Result<()> {
         if desktop::handle(app, "unprotect", &json!([bytes]))? != "synthetic-only" {
             return Err("restart DPAPI".into());
         }
+        profiles(app, "login")?;
         std::fs::remove_file(sample)?;
         event(app, "", "trayClick", V::Null);
         find("main")?;
         return Ok(());
     }
     let main = find("main")?;
+    if std::env::args().any(|a| a == "--readycheck-upgrade") {
+        profiles(app, "move")?;
+        return Ok(());
+    }
+    if std::env::args().any(|a| a == "--readycheck-cleared") {
+        return profiles(app, "cleared");
+    }
+    profiles(app, "seed")?;
     for id in ["widget", "strip"] {
         let w = find(id)?;
         if views::eval(
@@ -113,7 +173,13 @@ pub fn start(app: App) {
     std::thread::spawn(move || {
         let result = check(&app);
         let log = std::env::current_exe().unwrap().with_extension("smoke.txt");
-        let _=std::fs::write(log,match &result{Ok(())=>"WebView2 main, five services, widget, strip event recovery, DPAPI, preferences and tray restore passed".into(),Err(e)=>e.to_string()});
+        let _ = std::fs::write(
+            log,
+            match &result {
+                Ok(()) => "WebView2 smoke phase passed".into(),
+                Err(e) => e.to_string(),
+            },
+        );
         app.exit(if result.is_ok() { 0 } else { 2 });
     });
 }

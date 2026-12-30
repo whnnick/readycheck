@@ -1,6 +1,6 @@
 {
   "name": "@readycheck/windows",
-  "version": "0.8.7",
+  "version": "0.8.8-dev.1",
   "private": true,
   "description": "ReadyCheck Windows desktop client.",
   "main": "src/main.js",

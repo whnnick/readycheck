@@ -8,6 +8,8 @@
 
 Windows x64 requires WebView2 Runtime. Quit the old version, extract the entire ZIP into a new directory, keep the service folder and run ReadyCheck.exe. First launch imports preferences and history from Electron. Reconnect Codex, DeepSeek, Muse and Tripo Studio and opt into automatic redemption again if needed. Claude Code continues to use the local CLI. Old data stays in place for rollback.
 
+[0.8.8-dev.1 · Windows stability](docs/versions/0.8.8/PLAN.md)
+
 **ReadyCheck 0.8.7** Windows now uses Tauri 2 and system WebView2 with the existing interface and local Node service. The taskbar strip responds to stacking changes and avoids detected player windows. Mac retains its native interface, credential service and settings. [Release notes](docs/versions/0.8.7/RELEASE_NOTES.md)
 
 <img src="docs/versions/0.7.0/evidence/0.7.0-aggregate-overview-en-US.png" width="470" alt="Aggregate capsule and side detail with synthetic test values" />

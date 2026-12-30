@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.8-dev.1 - 2026-12-30
+
+- Handle failed WebView2 loads without assuming sign-out, wait for profile cleanup on disconnect and repair an existing ReadyCheck startup path on manual launch after relocation.
+
 ## 0.8.7 - 2026-12-30
 
 - Windows now uses Tauri 2 and system WebView2 with the existing interface and local Node service. The taskbar strip responds to stacking changes and avoids detected player windows. Mac retains its native interface, credential service and settings.

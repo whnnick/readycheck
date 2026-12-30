@@ -1,4 +1,12 @@
-# 0.1.97 下一版计划：连接与提醒可靠性
+# 0.8.8-dev.1 · Windows 稳定性
+
+[Plan](versions/0.8.8/PLAN.zh-CN.md) · [QA](versions/0.8.8/QA.zh-CN.md)
+
+修复 WebView2 离线启动时的错误登录提示。主动断开时等待浏览器清理完成。移动目录后手动启动，可更新已有的 ReadyCheck 自启动路径。
+
+---
+
+# Archive / 历史计划 · 0.1.97 下一版计划：连接与提醒可靠性
 
 [English](NEXT_RELEASE.md) | [文档入口](../README.zh-CN.md#文档)
 

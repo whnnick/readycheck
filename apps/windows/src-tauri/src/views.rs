@@ -3,6 +3,11 @@ use tauri::{
     webview::{NewWindowResponse, PageLoadEvent, PermissionResponse},
     Url, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
+use webview2_com::{
+    take_pwstr, ClearBrowsingDataCompletedHandler, Microsoft::Web::WebView2::Win32::*,
+    NavigationCompletedEventHandler,
+};
+use windows_core::{Interface, PWSTR};
 use windows_sys::Win32::{Graphics::Gdi::*, UI::WindowsAndMessaging::*};
 
 pub fn local(url: &Url) -> bool {
@@ -33,6 +38,14 @@ fn create(app: &App, label: &str, a: &V) -> Result<V> {
         "muse" | "tripo" => WebviewUrl::External("about:blank".parse()?),
         _ => return Err("label".into()),
     };
+    #[cfg(feature = "smoke")]
+    let fixture = remote && a[4] == "profile-fixture";
+    #[cfg(feature = "smoke")]
+    let url = if fixture {
+        WebviewUrl::App("readycheck.png".into())
+    } else {
+        url
+    };
     let name = label.to_owned();
     let other = name.clone();
     let handle = app.clone();
@@ -54,6 +67,10 @@ fn create(app: &App, label: &str, a: &V) -> Result<V> {
         .disable_drag_drop_handler()
         .on_permission_request(|_, _| PermissionResponse::Deny)
         .on_navigation(move |url| {
+            #[cfg(feature = "smoke")]
+            if fixture {
+                return local(url) && url.path() == "/readycheck.png";
+            }
             if remote {
                 url.as_str() == "about:blank" || allowed(&name, url)
             } else {
@@ -79,21 +96,60 @@ fn create(app: &App, label: &str, a: &V) -> Result<V> {
             )
             .on_page_load(|win, page| {
                 let url = page.url();
-                if url.scheme() == "https" {
+                if page.event() == PageLoadEvent::Started && url.scheme() == "https" {
                     event(
                         win.app_handle(),
                         win.label(),
-                        if page.event() == PageLoadEvent::Started {
-                            "start"
-                        } else {
-                            "finish"
-                        },
+                        "start",
                         json!(url.origin().ascii_serialization() + "/"),
                     );
                 }
             });
     }
     let win = builder.build()?;
+    if remote {
+        // Wry reports Finished even for DNS errors. Only parse a successfully loaded page.
+        let host = app.clone();
+        let id = label.to_owned();
+        let (tx, rx) = std::sync::mpsc::channel();
+        win.with_webview(move |view| unsafe {
+            let listener = NavigationCompletedEventHandler::create(Box::new(move |web, args| {
+                let (Some(web), Some(args)) = (web, args) else {
+                    return Ok(());
+                };
+                let mut ok = Default::default();
+                args.IsSuccess(&mut ok)?;
+                if !ok.as_bool() {
+                    let mut status = COREWEBVIEW2_WEB_ERROR_STATUS(0);
+                    args.WebErrorStatus(&mut status)?;
+                    if status != COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED {
+                        event(&host, &id, "failed", V::Null);
+                    }
+                    return Ok(());
+                }
+                let mut raw = PWSTR::null();
+                web.Source(&mut raw)?;
+                if let Ok(url) = Url::parse(&take_pwstr(raw)) {
+                    if allowed(&id, &url) {
+                        event(
+                            &host,
+                            &id,
+                            "finish",
+                            json!(url.origin().ascii_serialization() + "/"),
+                        );
+                    }
+                }
+                Ok(())
+            }));
+            let mut token = 0;
+            let result = view
+                .controller()
+                .CoreWebView2()
+                .and_then(|web| web.add_NavigationCompleted(&listener, &mut token));
+            let _ = tx.send(result);
+        })?;
+        rx.recv_timeout(Duration::from_secs(5))??;
+    }
     if label == "strip" {
         let hwnd = win.hwnd()?.0 as usize;
         app.run_on_main_thread(move || strip::install(hwnd))?;
@@ -161,6 +217,31 @@ pub fn read(app: &App, a: &V) -> Result<V> {
 }
 static NEXT: AtomicU64 = AtomicU64::new(1);
 
+// Keep the profile alive until WebView2 confirms the explicit disconnect.
+fn clear_profile(win: &View) -> Result<()> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    win.with_webview(move |view| unsafe {
+        let done = tx.clone();
+        let handler = ClearBrowsingDataCompletedHandler::create(Box::new(move |result| {
+            let _ = done.send(result);
+            Ok(())
+        }));
+        let result = (|| {
+            view.controller()
+                .CoreWebView2()?
+                .cast::<ICoreWebView2_13>()?
+                .Profile()?
+                .cast::<ICoreWebView2Profile2>()?
+                .ClearBrowsingDataAll(&handler)
+        })();
+        if let Err(err) = result {
+            let _ = tx.send(Err(err));
+        }
+    })?;
+    rx.recv_timeout(Duration::from_secs(20))??;
+    Ok(())
+}
+
 pub fn handle(app: &App, method: &str, a: &V) -> Result<V> {
     let label = a[0].as_str().ok_or("window")?;
     if method == "create" {
@@ -180,7 +261,7 @@ pub fn handle(app: &App, method: &str, a: &V) -> Result<V> {
             win.navigate(url)?
         }
         "reload" => win.reload()?,
-        "clear" if matches!(label, "muse" | "tripo") => win.clear_all_browsing_data()?,
+        "clear" if matches!(label, "muse" | "tripo") => clear_profile(&win)?,
         "destroy" => win.destroy()?,
         "show" => {
             win.show()?;

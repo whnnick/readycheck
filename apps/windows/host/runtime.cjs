@@ -44,7 +44,23 @@ class BrowserWindow extends EventEmitter{
     this.handle=sync("create",this.label,opts.width,opts.height,!!opts.alwaysOnTop);
   }
   loadFile(){/* The host selects a bundled page from the fixed label. */}
-  loadURL(url){this.loading=true;return call("navigate",this.label,url);}
+  beginLoad(){
+    this.loading=true;
+    clearTimeout(this.loadTimer);
+    this.loadTimer=setTimeout(()=>{
+      if(!this.dead && this.loading)this.failLoad();
+    },45000);
+  }
+  failLoad(){
+    clearTimeout(this.loadTimer);
+    this.loading=false;
+    this.webContents.emit("did-fail-load",{},-1,"",this.url,true);
+  }
+  async loadURL(url){
+    this.beginLoad();
+    try{await call("navigate",this.label,url);}
+    catch(err){if(!this.dead)this.failLoad();throw err;}
+  }
   reload(){send("reload",this.label);}
   getNativeWindowHandle(){const b=Buffer.alloc(8);b.writeBigUInt64LE(BigInt(this.handle));return b;}
   getBounds(){return this.bounds;}
@@ -64,7 +80,7 @@ class BrowserWindow extends EventEmitter{
   isDestroyed(){return this.dead;}
   destroy(){
     if(this.dead)return;
-    this.dead=true;windows.delete(this.label);
+    clearTimeout(this.loadTimer);this.dead=true;windows.delete(this.label);
     send("destroy",this.label);this.emit("closed");
   }
 }
@@ -121,9 +137,9 @@ async function dispatch({event,label,value,id,channel,args}){
       if(!cancel)w.destroy();break;
     }
     case "popup":w.popup?.({url:value});break;
-    case "start":w.loading=true;w.url=value;web.emit("did-start-navigation",{},value,false,true);break;
-    case "finish":w.loading=false;w.url=value;web.emit("did-finish-load");web.emit("did-stop-loading");break;
-    case "failed":w.loading=false;web.emit("did-fail-load",{},-1,"",value,true);break;
+    case "start":w.beginLoad();w.url=value;web.emit("did-start-navigation",{},value,false,true);break;
+    case "finish":clearTimeout(w.loadTimer);w.loading=false;w.url=value;web.emit("did-finish-load");web.emit("did-stop-loading");break;
+    case "failed":w.failLoad();break;
   }
 }
 const safeStorage={

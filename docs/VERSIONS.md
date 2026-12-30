@@ -2,6 +2,7 @@
 
 | Channel / 通道 | Current version / 当前版本 | Evidence / 入口 |
 | --- | --- | --- |
+| Development / 开发中 | 0.8.8-dev.1 | [Plan](versions/0.8.8/PLAN.md) / [计划](versions/0.8.8/PLAN.zh-CN.md) · [QA](versions/0.8.8/QA.md) / [验收](versions/0.8.8/QA.zh-CN.md) |
 | Windows WebView2 preview archive / 迁移预览存档 | 0.9.0-dev.3 | [Plan](versions/0.9.0/PLAN.md) / [计划](versions/0.9.0/PLAN.zh-CN.md) · [QA](versions/0.9.0/QA.md) / [验收](versions/0.9.0/QA.zh-CN.md) |
 | [Parity / 双端对照](PARITY.md) | 0.8.7 | [Plan](versions/0.8.7/PLAN.md) / [计划](versions/0.8.7/PLAN.zh-CN.md) · [QA](versions/0.8.7/QA.md) / [验收](versions/0.8.7/QA.zh-CN.md) · [Evidence / 核对记录](versions/0.8.7/PARITY.md) |
 | [0.8.6](versions/0.8.6/PARITY.md) | 0.8.6 | [QA](versions/0.8.6/QA.md) / [验收](versions/0.8.6/QA.zh-CN.md) |

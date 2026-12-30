@@ -2606,7 +2606,7 @@ checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
 
 [[package]]
 name = "readycheck"
-version = "0.8.7"
+version = "0.8.8-dev.1"
 dependencies = [
  "open",
  "rfd",
@@ -2615,7 +2615,9 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-single-instance",
  "tokio",
+ "webview2-com",
  "windows 0.61.3",
+ "windows-core 0.62.2",
  "windows-sys 0.61.2",
  "winreg 0.55.0",
 ]

@@ -102,7 +102,7 @@ fn handle(app: &App, method: &str, a: &V) -> Result<V> {
         "paths" => return Ok(json!({"directory":directory(app)?,"base":app.path().data_dir()?})),
         "quit" => app.exit(0),
         "create" | "navigate" | "reload" | "destroy" | "show" | "hide" | "inactive" | "emit"
-        | "clear" | "bounds" | "top" | "shape" | "raise" => return views::handle(app, method, a),
+        | "bounds" | "top" | "shape" | "raise" => return views::handle(app, method, a),
         _ => return desktop::handle(app, method, a),
     }
     Ok(V::Null)
@@ -141,10 +141,12 @@ fn launch(app: App) -> Result<()> {
             let Some(method) = msg["method"].as_str() else {
                 continue;
             };
-            if matches!(method, "read" | "dialog") {
+            if matches!(method, "read" | "dialog" | "clear") {
                 let host = app.clone();
                 std::thread::spawn(move || {
-                    let result = if msg["method"] == "read" {
+                    let result = if msg["method"] == "clear" {
+                        views::handle(&host, "clear", &msg["args"])
+                    } else if msg["method"] == "read" {
                         views::read(&host, &msg["args"])
                     } else {
                         desktop::handle(&host, "dialog", &msg["args"])

@@ -100,19 +100,52 @@ fn protect(data: &mut [u8], encrypt: bool) -> Result<Vec<u8>> {
     }
 }
 
+#[cfg(not(feature = "smoke"))]
+const LOGIN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+#[cfg(feature = "smoke")]
+const LOGIN_KEY: &str = r"Software\ReadyCheckSmoke\Run";
+
+fn owned_command(raw: &str) -> bool {
+    let Some(path) = raw
+        .strip_prefix('"')
+        .and_then(|s| s.strip_suffix(r#"" --readycheck-login"#))
+    else {
+        return false;
+    };
+    let exe = std::path::Path::new(path);
+    !path.contains('"')
+        && exe.is_absolute()
+        && exe
+            .file_name()
+            .is_some_and(|name| name.eq_ignore_ascii_case("ReadyCheck.exe"))
+}
+
 fn login(value: Option<bool>) -> Result<bool> {
-    let (key, _) = RegKey::predef(HKEY_CURRENT_USER)
-        .create_subkey(r"Software\Microsoft\Windows\CurrentVersion\Run")?;
-    let command = format!(
-        "\"{}\" --readycheck-login",
-        std::env::current_exe()?.display()
-    );
-    if let Some(enable) = value {
-        if enable {
-            key.set_value("ReadyCheck", &command)?
-        } else if key.get_value::<String, _>("ReadyCheck").is_ok() {
-            key.delete_value("ReadyCheck")?
+    let (key, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(LOGIN_KEY)?;
+    let exe = std::env::current_exe()?;
+    let command = format!("\"{}\" --readycheck-login", exe.display());
+    let previous = match key.get_value::<String, _>("ReadyCheck") {
+        Ok(v) => Some(v),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(e.into()),
+    };
+    // Never replace an unrelated command or recreate a removed startup entry.
+    if let Some(old) = previous.as_deref() {
+        if !owned_command(old) && old != command {
+            return Ok(false);
         }
+    }
+    match value {
+        Some(true) => key.set_value("ReadyCheck", &command)?,
+        Some(false) if previous.is_some() => key.delete_value("ReadyCheck")?,
+        None if previous.is_some()
+            && previous.as_ref() != Some(&command)
+            && owned_command(&command)
+            && !std::env::args().any(|a| a == "--readycheck-login") =>
+        {
+            key.set_value("ReadyCheck", &command)?;
+        }
+        _ => {}
     }
     Ok(key.get_value::<String, _>("ReadyCheck").ok().as_ref() == Some(&command))
 }
