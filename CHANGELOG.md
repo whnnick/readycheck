@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.9 - 2027-01-01
+
+- The Windows desktop capsule and taskbar strip start independently. Failed components retry while the main window and tray remain available. Window creation now allows 30 seconds. Local startup logs omit account data. Mac features and settings are unchanged.
+
 ## 0.8.8 - 2026-12-30
 
 - Windows retries Muse and Tripo Studio after startup network failures while retaining saved sessions. A manual launch after moving the app updates an existing startup path. Wake notifications are grouped and expired snoozes cleared. Mac features are unchanged.

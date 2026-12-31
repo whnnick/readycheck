@@ -51,6 +51,19 @@ fn profiles(app: &App, phase: &str) -> Result<()> {
     Ok(())
 }
 
+pub fn simulate_startup(label: &str) -> Result<()> {
+    static REJECT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+    let long = std::env::args().any(|a| a == "--readycheck-timeout");
+    if long || std::env::args().any(|a| a == "--readycheck-slow") {
+        if label == "widget" {
+            std::thread::sleep(Duration::from_secs(if long { 32 } else { 16 }));
+        } else if REJECT.swap(false, Ordering::Relaxed) {
+            return Err("simulated strip failure".into());
+        }
+    }
+    Ok(())
+}
+
 fn check(app: &App) -> Result<()> {
     let find = |id: &str| {
         for _ in 0..150 {
@@ -113,6 +126,49 @@ fn check(app: &App) -> Result<()> {
         return Ok(());
     }
     let main = find("main")?;
+    if std::env::args().any(|a| a == "--readycheck-slow" || a == "--readycheck-timeout") {
+        let long = std::env::args().any(|a| a == "--readycheck-timeout");
+        let log = directory(app)?.join("startup.log");
+        let latest = || -> Result<String> {
+            Ok(std::fs::read_to_string(&log)?
+                .rsplit("backend start")
+                .next()
+                .unwrap_or_default()
+                .to_string())
+        };
+        find("strip")?;
+        if app.tray_by_id("readycheck").is_none() || app.get_webview_window("widget").is_some() {
+            return Err("expected tray and strip during widget delay".into());
+        }
+        event(app, "", "trayClick", V::Null);
+        main.eval("window.readyCheck.getState().then(s=>window.__alive=!!s.prefs)")?;
+        for _ in 0..30 {
+            if views::eval(&main, "window.__alive===true".into())? == json!(true) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        if !main.is_visible()? || views::eval(&main, "window.__alive===true".into())? != json!(true)
+        {
+            return Err("unresponsive during recovery".into());
+        }
+        for _ in 0..230 {
+            if latest()?.contains("widget ready") {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
+        let trace = latest()?;
+        if !trace.contains("strip failure")
+            || !trace.contains("strip ready")
+            || trace.matches("widget ready").count() != 1
+            || trace.contains("widget timeout") != long
+        {
+            return Err("component trace mismatch".into());
+        }
+        find("widget")?;
+        return Ok(());
+    }
     if std::env::args().any(|a| a == "--readycheck-upgrade") {
         profiles(app, "move")?;
         return Ok(());

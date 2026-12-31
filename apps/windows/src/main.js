@@ -92,13 +92,17 @@ function createMainWindow() {
   });
 }
 
-function createWidgetWindow() {
+function componentWindow(options){
+  return BrowserWindow.component?BrowserWindow.component(options):new BrowserWindow(options);
+}
+
+async function createWidgetWindow() {
   if (widgetWindow) {
     return;
   }
 
   const bounds = widgetBoundsForMode(readyState.prefs.widgetDisplayMode);
-  widgetWindow = new BrowserWindow({
+  widgetWindow = await componentWindow({
     width: bounds.width,
     height: bounds.height,
     frame: false,
@@ -116,6 +120,7 @@ function createWidgetWindow() {
     }
   });
 
+  if(!widgetWindow||quitting)return;
   capsule = new CapsuleWindow(widgetWindow, position => {
     readyState.updatePrefs(prefsStore.save({...readyState.prefs,position}));
   });
@@ -204,10 +209,11 @@ function createTray() {
   tray.on("click", () => showMainWindow());
 }
 
-function createTaskbar(){
-  const win=new BrowserWindow({width:76,height:48,show:false,frame:false,transparent:true,
+async function createTaskbar(){
+  const win=await componentWindow({width:76,height:48,show:false,frame:false,transparent:true,
     resizable:false,skipTaskbar:true,alwaysOnTop:true,hasShadow:false,
     webPreferences:{preload:path.join(__dirname,"preload.js"),sandbox:true,contextIsolation:true,nodeIntegration:false}});
+  if(!win||quitting)return;
   win.setAlwaysOnTop(true,"pop-up-menu");
   taskbar=new (require("./taskbar").Taskbar)(win,()=>{
     mainWindow?.webContents.send("readycheck:state",snapshotWithReminderHistory());
@@ -231,6 +237,7 @@ async function checkVersion(manual=false){
 }
 function navigate(page,id){
   showMainWindow();
+  if(!mainWindow)return;
   const web=mainWindow.webContents;
   const send=()=>web.send("readycheck:navigate",{page,id});
   if(web.isLoadingMainFrame())web.once("did-finish-load",send);else send();
@@ -290,9 +297,13 @@ function buildTrayMenu() {
   ]);
 }
 
+let mainRetry;
 function showMainWindow() {
+  if(quitting)return;
+  clearTimeout(mainRetry);
   if (!mainWindow) {
-    createMainWindow();
+    try{createMainWindow();}
+    catch{mainRetry=setTimeout(showMainWindow,5000);}
   } else {
     mainWindow.show();
     mainWindow.focus();
@@ -747,11 +758,11 @@ else app.whenReady().then(async () => {
   });
   registerIpc();
   await readyState.reloadConnectionStatus();
-  if(!isWindows || !process.argv.includes(loginArgs[0])) createMainWindow();
+  createTray();
+  if(!isWindows || !process.argv.includes(loginArgs[0])) showMainWindow();
   scheduleSnooze();
   createWidgetWindow();
   if(isWindows) createTaskbar();
-  createTray();
   if (connections.enabled.muse) connections.openMuse(false);
   const {screen} = require("./platform");
   for (const event of ["display-removed","display-metrics-changed"]) {
@@ -782,6 +793,7 @@ app.on("window-all-closed", () => {
 
 app.on("before-quit", () => {
   quitting = true;
+  clearTimeout(mainRetry);
   watcher?.kill();
   if (refreshTimer) {
     clearInterval(refreshTimer);

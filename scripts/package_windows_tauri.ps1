@@ -18,7 +18,7 @@ Copy-Item (Get-Command node.exe).Source "$svc/node.exe"
 $license = Join-Path (Split-Path (Get-Command node.exe).Source) 'LICENSE'
 if (!(Test-Path $license)) { throw 'Node license missing' }
 Copy-Item $license "$svc/LICENSE.node.txt"
-Copy-Item host/transport.cjs,host/runtime.cjs,host/migrate.cjs "$svc/host"
+Copy-Item host/transport.cjs,host/startup.cjs,host/runtime.cjs,host/migrate.cjs "$svc/host"
 Copy-Item src/services -Recurse "$svc/src/"
 foreach ($file in 'capsule-model.js','capsule-window.js','taskbar.js','fullscreen.js','main.js','MuseSubscription.js','TripoStudio.js','CodexBar-MIT.txt') {
   Copy-Item "src/$file" "$svc/src/"
@@ -31,7 +31,7 @@ if ($Smoke) {
   Copy-Item "$target/release/ReadyCheck.exe" $app
   $runKey = 'HKCU:\Software\ReadyCheckSmoke\Run'
   $original = $app
-  foreach ($mode in '--readycheck-check','--readycheck-upgrade','--readycheck-login','--readycheck-cleared') {
+  foreach ($mode in '--readycheck-check','--readycheck-upgrade','--readycheck-login','--readycheck-cleared','--readycheck-slow','--readycheck-timeout') {
     if ($mode -eq '--readycheck-upgrade') {
       $app = "$stage/ReadyCheck Upgrade"
       Move-Item -LiteralPath $original -Destination $app
@@ -69,7 +69,7 @@ Get-Item $zip | Select-Object Name,Length
 $archive = [IO.Compression.ZipFile]::OpenRead($zip)
 try {
   $entries = $archive.Entries.FullName -replace '\\','/'
-  foreach ($name in 'ReadyCheck.exe','service/node.exe','service/host/transport.cjs','service/src/services/connections.js') {
+  foreach ($name in 'ReadyCheck.exe','service/node.exe','service/host/transport.cjs','service/host/startup.cjs','service/src/services/connections.js') {
     if ("ReadyCheck-win32-x64/$name" -notin $entries) {throw "Missing $name"}
   }
   if ($entries -match 'electron|chrome_elf|node_modules|/tests/|[.]env$|[.]asar$') {throw "Unexpected runtime or test files"}

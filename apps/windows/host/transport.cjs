@@ -6,12 +6,22 @@ if(isMainThread){
   const {port1,port2}=new MessageChannel();
   const backend=new Worker(__filename,{argv:process.argv.slice(2),workerData:{signal,port:port2},transferList:[port2],stdout:true});
   backend.stdout.resume();
-  backend.on("message",msg=>process.stdout.write(JSON.stringify(msg)+"\n"));
-  backend.on("exit",code=>process.exit(code));
+  let directory,pathsId;
+  backend.on("message",msg=>{
+    if(msg.method==="paths")pathsId=msg.id;
+    process.stdout.write(JSON.stringify(msg)+"\n");
+  });
+  const record=require("./startup.cjs").record;
+  backend.on("error",()=>record(directory,"backend","uncaught"));
+  backend.on("exit",code=>{
+    record(directory,"backend","exit",code);
+    process.exit(code);
+  });
   const lines=require("node:readline").createInterface({input:process.stdin});
   lines.on("line",line=>{
     const msg=JSON.parse(line);
     if(msg.sync){
+      if(msg.reply===pathsId && typeof msg.value?.directory==="string")directory=msg.value.directory;
       port1.postMessage(msg);
       Atomics.store(signal,0,1);
       Atomics.notify(signal,0);
@@ -27,7 +37,7 @@ if(isMainThread){
     const id=++sequence;
     Atomics.store(signal,0,0);
     parentPort.postMessage({method,args,id,sync:true});
-    if(Atomics.wait(signal,0,0,15000)==="timed-out")throw Error("Host timeout: "+method);
+    if(Atomics.wait(signal,0,0,method==="create"?30000:15000)==="timed-out")throw Error("Host timeout: "+method);
     let msg;
     do {msg=receiveMessageOnPort(port)?.message;}while(msg&&msg.reply!==id);
     if(!msg||msg.error)throw Error("Host failure: "+method);

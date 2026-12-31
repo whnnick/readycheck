@@ -25,6 +25,7 @@ struct Backend {
     input: Mutex<Option<ChildStdin>>,
     waits: Mutex<HashMap<u64, oneshot::Sender<std::result::Result<V, ()>>>>,
     next: AtomicU64,
+    components: [Mutex<()>; 2],
 }
 fn send(app: &App, msg: V) {
     if let Some(stdin) = app.state::<Backend>().input.lock().unwrap().as_mut() {
@@ -112,6 +113,22 @@ fn directory(app: &App) -> Result<std::path::PathBuf> {
     Ok(app.path().app_data_dir()?.join("state-v2"))
 }
 
+// A late native creation can finish after its JS deadline. Reattach to it
+// instead of building another WebView or blocking unrelated host requests.
+fn component(app: &App, args: &V, index: usize) -> Result<V> {
+    let state = app.state::<Backend>();
+    let _guard = state.components[index]
+        .try_lock()
+        .map_err(|_| "component busy")?;
+    let label = args[0].as_str().ok_or("component")?;
+    if let Some(win) = app.get_webview_window(label) {
+        return Ok(json!((win.hwnd()?.0 as usize).to_string()));
+    }
+    #[cfg(feature = "smoke")]
+    smoke::simulate_startup(label)?;
+    views::handle(app, "create", args)
+}
+
 fn launch(app: App) -> Result<()> {
     let root = std::env::current_exe()?
         .parent()
@@ -141,6 +158,18 @@ fn launch(app: App) -> Result<()> {
             let Some(method) = msg["method"].as_str() else {
                 continue;
             };
+            if method == "create" && matches!(msg["args"][0].as_str(), Some("widget" | "strip")) {
+                let host = app.clone();
+                std::thread::spawn(move || {
+                    let index = usize::from(msg["args"][0] == "strip");
+                    let result = component(&host, &msg["args"], index);
+                    send(
+                        &host,
+                        json!({"reply":msg["id"],"error":result.is_err(),"value":result.unwrap_or(V::Null)}),
+                    );
+                });
+                continue;
+            }
             if matches!(method, "read" | "dialog" | "clear") {
                 let host = app.clone();
                 std::thread::spawn(move || {

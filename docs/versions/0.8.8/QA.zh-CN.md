@@ -2,6 +2,23 @@
 
 [Plan](PLAN.zh-CN.md) · [Parity](PARITY.md) · [0.8.7](../0.8.7/QA.zh-CN.md)
 
+## 2026-12-30 正式版验收
+
+发布时 main 和 v0.8.8 指向 `6e9f51b`，latest 为 v0.8.8。匿名下载三个附件与发布文件逐字节一致，两个包通过 [SHA-256 校验](https://github.com/whnnick/readycheck/releases/download/v0.8.8/SHA256SUMS)。Windows 更新模块实连检查从 0.8.7 发现更新，0.8.8 不提示。
+
+- Mac 核心 350 项、应用 227 项和 Muse 解析 14 项通过。按 [65 项原有功能](../0.8.7/RETENTION.md) 核对关联测试组，无存储迁移。DMG 完整性、自签名和从镜像安装升级通过。凭据组件签名哈希不变，15 项偏好摘要一致。安装版 Codex、Muse、DeepSeek 读取及手动刷新成功，检查期间未见钥匙串授权提示。
+- Windows 兼容性回归通过。首次原生启动检查约 21.3 秒后以代码 1 退出。相同提交两次独立复测均通过四阶段，第一阶段分别约 16.7 秒和 16.2 秒。ZIP 共 33 个文件，27 个脚本与源码一致。首次异常原因未确认，不能用复测通过推断已修复。真实账号、整机重启和任务栏现场限制见下表。
+
+[v0.8.8](https://github.com/whnnick/readycheck/releases/tag/v0.8.8) · [Windows regression](https://github.com/whnnick/readycheck/actions/runs/52749598619) · [WebView2 #1](https://github.com/whnnick/readycheck/actions/runs/52749597909/attempts/1) · [#2](https://github.com/whnnick/readycheck/actions/runs/52749597909/attempts/2) · [Independent run](https://github.com/whnnick/readycheck/actions/runs/52750344492)
+
+### 2027-01-01 Windows 启动排查
+
+[独立诊断实验](https://github.com/whnnick/readycheck/actions/runs/53053221602)使用 v0.8.8 加测试探针。四次正常启动检查通过。首次主窗创建用时 5648 毫秒，桌面组件 107 毫秒，底栏 94 毫秒。之后单独把桌面组件创建延迟 16 秒，记录依次为宿主请求超时、窗口创建成功（含延迟共 16084 毫秒）、后台退出 1、应用退出 1。
+
+- [同步请求](../../../apps/windows/host/transport.cjs)等待单次回复最多 15 秒。[窗口创建](../../../apps/windows/host/runtime.cjs)超时抛错可终止后台工作线程。[宿主](../../../apps/windows/src-tauri/src/main.rs)在读取后台输出结束并等待进程退出后统一返回 1。这个值不能区分不同后台故障。
+- 本地隔离对照中，模拟回复延迟 14 秒成功、16 秒超时；立即拒绝也返回 1。仅在临时副本将创建等待改为 30 秒时，16 秒对照通过。这项实验未改变发行版。
+- 原始运行丢弃后台标准错误，21.3 秒是整个阶段耗时，不能证明哪次请求超时。未在正常启动中复现原故障。下次应保留脱敏错误类别、单次请求耗时和退出状态。
+
 ### 0.8.8-dev.2
 
 [WebView2](https://github.com/whnnick/readycheck/actions/runs/52745191834) · [Windows regression](https://github.com/whnnick/readycheck/actions/runs/52745205997)

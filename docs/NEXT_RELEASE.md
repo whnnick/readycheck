@@ -1,10 +1,8 @@
-# 0.8.8 · Windows stability
+# 0.8.9 · Windows stability
 
-[Plan](versions/0.8.8/PLAN.md) · [QA](versions/0.8.8/QA.md)
+[Plan](versions/0.8.9/PLAN.md) · [QA](versions/0.8.9/QA.md)
 
-Handle failed WebView2 loads without assuming sign-out, wait for profile cleanup on disconnect and repair an existing ReadyCheck startup path on manual launch after relocation.
-
-Windows listens for resume messages in the background, groups notifications until one second of quiet, refreshes usage and reconciles snooze deadlines.
+The Windows desktop capsule and taskbar strip start independently. Failed components retry while the main window and tray remain available. Window creation now allows 30 seconds. Local startup logs omit account data. Mac features and settings are unchanged.
 
 ---
 

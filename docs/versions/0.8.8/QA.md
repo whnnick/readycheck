@@ -2,6 +2,23 @@
 
 [Plan](PLAN.md) · [Parity](PARITY.md) · [0.8.7](../0.8.7/QA.md)
 
+## 2026-12-30 release verification
+
+At publication main and v0.8.8 pointed to `6e9f51b` and latest returned v0.8.8. All three anonymous downloads matched the originals byte for byte. Both packages passed [SHA-256 verification](https://github.com/whnnick/readycheck/releases/download/v0.8.8/SHA256SUMS). The Windows updater found the release from 0.8.7 and no update from 0.8.8.
+
+- Mac passed 350 core, 227 app and 14 Muse parser tests. Verified suites for [65 retained behaviors](../0.8.7/RETENTION.md) without storage migration. DMG integrity, self-signature and installation passed. The credential helper signature hash and a digest of 15 preferences were unchanged. Installed Codex, Muse and DeepSeek readings and manual refresh passed. No Keychain prompt was observed.
+- Windows compatibility checks passed. The first native launch check exited with code 1 after about 21.3 seconds. Two independent runs of the same commit passed all four phases, taking 16.7 and 16.2 seconds for the first phase. The ZIP contained 33 files with 27 matching scripts. The original exit remains unexplained. Passing retries do not establish a fix. See device, account and taskbar limitations below.
+
+[v0.8.8](https://github.com/whnnick/readycheck/releases/tag/v0.8.8) · [Windows regression](https://github.com/whnnick/readycheck/actions/runs/52749598619) · [WebView2 #1](https://github.com/whnnick/readycheck/actions/runs/52749597909/attempts/1) · [#2](https://github.com/whnnick/readycheck/actions/runs/52749597909/attempts/2) · [Independent run](https://github.com/whnnick/readycheck/actions/runs/52750344492)
+
+### 2027-01-01 Windows startup investigation
+
+The [isolated diagnostic run](https://github.com/whnnick/readycheck/actions/runs/53053221602) used v0.8.8 with test instrumentation. All four normal phases passed. The first main window took 5648 ms, widget 107 ms and strip 94 ms. A separate 16-second widget delay produced a host timeout, successful window creation (16084 ms including the delay), backend exit 1 and application exit 1, in that order.
+
+- The [synchronous bridge](../../../apps/windows/host/transport.cjs) waits 15 seconds per reply. An exception during [window creation](../../../apps/windows/host/runtime.cjs) can terminate the worker. The [host](../../../apps/windows/src-tauri/src/main.rs) returns 1 after backend output ends and the child exits, regardless of the underlying failure.
+- In a local isolated control, a 14-second delay passed and 16 seconds timed out. Immediate rejection also returned 1. A temporary 30-second wait for creation passed the 16-second case. No release code changed.
+- Original stderr was discarded. The 21.3 seconds measured the whole phase and cannot identify an individual timeout. The failure did not recur under normal conditions. Preserve sanitized error categories, request timings and child exit status in future diagnostics.
+
 ### 0.8.8-dev.2
 
 [WebView2](https://github.com/whnnick/readycheck/actions/runs/52745191834) · [Windows regression](https://github.com/whnnick/readycheck/actions/runs/52745205997)

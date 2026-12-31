@@ -290,6 +290,13 @@ fn clear_profile(win: &View) -> Result<()> {
 pub fn handle(app: &App, method: &str, a: &V) -> Result<V> {
     let label = a[0].as_str().ok_or("window")?;
     if method == "create" {
+        // A slow main window can finish after the backend deadline.
+        if label == "main" {
+            if let Some(win) = app.get_webview_window(label) {
+                event(app, label, "ready", V::Null);
+                return Ok(json!((win.hwnd()?.0 as usize).to_string()));
+            }
+        }
         return create(app, label, a);
     }
     let win = app.get_webview_window(label).ok_or("closed")?;

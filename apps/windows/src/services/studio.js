@@ -9,8 +9,11 @@ class Studio {
   constructor(change){this.change=change;this.epoch=0;}
   open(show){
     if(!this.window){
-      const win=this.window=new BrowserWindow({width:1180,height:800,show:false,autoHideMenuBar:true,
-        webPreferences:{partition,contextIsolation:true,sandbox:true,nodeIntegration:false}});
+      let win;
+      try{
+        win=this.window=new BrowserWindow({width:1180,height:800,show:false,autoHideMenuBar:true,
+          webPreferences:{partition,contextIsolation:true,sandbox:true,nodeIntegration:false}});
+      }catch{this.change({error:"failed"});return;}
       const web=win.webContents;
       web.session.setPermissionRequestHandler((_wc,_p,callback)=>callback(false));
       web.setWindowOpenHandler(({url})=>{

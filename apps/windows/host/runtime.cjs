@@ -12,6 +12,10 @@ const session={fromPartition:key=>({
 let seq=0,tray,login,resumeTimer;
 const data=sync("paths");
 require("./migrate.cjs").migrate(data.base,data.directory);
+const record=require("./startup.cjs").record.bind(null,data.directory);
+record("backend","start");
+let quitting=false;
+app.once("before-quit",()=>{quitting=true;});
 Object.assign(app,{
   getPath:()=>data.directory,requestSingleInstanceLock:()=>true,whenReady:()=>Promise.resolve(),
   setAppUserModelId(){},quit(){app.emit("before-quit");send("quit");},
@@ -28,7 +32,25 @@ screen.getDisplayMatching=({x,y,width,height})=>sync("display",{x:x+width/2,y:y+
 screen.getCursorScreenPoint=()=>sync("cursor");
 
 class BrowserWindow extends EventEmitter{
-  constructor(opts){
+  static async component(opts){
+    const win=new BrowserWindow(opts,true);
+    let delay=1000;
+    while(!quitting){
+      const start=performance.now();
+      try{
+        win.handle=await call("create",win.label,opts.width,opts.height,!!opts.alwaysOnTop);
+        record(win.label,"ready",performance.now()-start);
+        return quitting?null:win;
+      }catch(error){
+        record(win.label,error.message==="Host timeout: create"?"timeout":"failure",performance.now()-start);
+        if(quitting)break;
+        await new Promise(resolve=>setTimeout(resolve,delay));
+        delay=Math.min(delay*2,30000);
+      }
+    }
+    return null;
+  }
+  constructor(opts,deferred=false){
     super();
     this.label=profiles[opts.webPreferences.partition]||(opts.frame!==false?"main":opts.title?"widget":"strip");
     windows.set(this.label,this);
@@ -44,9 +66,23 @@ class BrowserWindow extends EventEmitter{
       loadURL:url=>this.loadURL(url),executeJavaScript:execute,
       executeJavaScriptInIsolatedWorld:(_,scripts)=>execute(scripts[0].code)
     });
-    this.handle=sync("create",this.label,opts.width,opts.height,!!opts.alwaysOnTop);
+    if(deferred)return;
+    const start=performance.now();
+    const category=opts.webPreferences.partition?"profile":this.label;
+    try{
+      this.handle=sync("create",this.label,opts.width,opts.height,!!opts.alwaysOnTop);
+      record(category,"ready",performance.now()-start);
+    }catch(error){
+      windows.delete(this.label);
+      if(category==="profile")send("destroy",this.label);
+      record(category,error.message==="Host timeout: create"?"timeout":"failure",performance.now()-start);
+      throw error;
+    }
   }
-  loadFile(){/* The host selects a bundled page from the fixed label. */}
+  loadFile(){
+    // The page can finish before the asynchronous native handle arrives.
+    if(!this.loading)queueMicrotask(()=>this.emit("ready-to-show"));
+  }
   beginLoad(){
     this.loading=true;
     clearTimeout(this.loadTimer);

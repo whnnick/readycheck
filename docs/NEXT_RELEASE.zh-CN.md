@@ -1,10 +1,8 @@
-# 0.8.8 · Windows 稳定性
+# 0.8.9 · Windows 稳定性
 
-[Plan](versions/0.8.8/PLAN.zh-CN.md) · [QA](versions/0.8.8/QA.zh-CN.md)
+[Plan](versions/0.8.9/PLAN.zh-CN.md) · [QA](versions/0.8.9/QA.zh-CN.md)
 
-修复 WebView2 离线启动时的错误登录提示。主动断开时等待浏览器清理完成。移动目录后手动启动，可更新已有的 ReadyCheck 自启动路径。
-
-Windows 后台接收系统唤醒消息，合并一秒内连续到达的通知，刷新额度并按实际时间恢复到期的“稍后显示”。
+Windows 桌面胶囊和任务栏常驻条独立启动。创建失败会自动重试，主窗口和托盘仍可操作。窗口创建等待上限延长至 30 秒，新增本地脱敏启动日志。Mac 保留现有功能和偏好。
 
 ---
 

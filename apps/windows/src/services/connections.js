@@ -126,8 +126,11 @@ class Connections {
 
   openMuse(show) {
     if (!this.museWindow) {
-      const win = this.museWindow = new BrowserWindow({width:920,height:740,show:false,
-        webPreferences:{partition,sandbox:true,contextIsolation:true,nodeIntegration:false}});
+      let win;
+      try{
+        win = this.museWindow = new BrowserWindow({width:920,height:740,show:false,
+          webPreferences:{partition,sandbox:true,contextIsolation:true,nodeIntegration:false}});
+      }catch{this.data.muse={error:"failed"};this.change();return;}
       const allowed = value => {
         const url = new URL(value);
         return url.protocol==="https:" && ["muse.ai","meta.com","facebook.com","instagram.com"]

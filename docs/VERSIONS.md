@@ -2,20 +2,21 @@
 
 | Channel / 通道 | Current version / 当前版本 | Evidence / 入口 |
 | --- | --- | --- |
-| Release plan / 发布计划 | 0.8.8 | [Plan](versions/0.8.8/PLAN.md) / [计划](versions/0.8.8/PLAN.zh-CN.md) · [QA](versions/0.8.8/QA.md) / [验收](versions/0.8.8/QA.zh-CN.md) |
+| Release plan / 发布计划 | 0.8.9 | [Plan](versions/0.8.9/PLAN.md) / [计划](versions/0.8.9/PLAN.zh-CN.md) · [QA](versions/0.8.9/QA.md) / [验收](versions/0.8.9/QA.zh-CN.md) |
 | Windows WebView2 preview archive / 迁移预览存档 | 0.9.0-dev.3 | [Plan](versions/0.9.0/PLAN.md) / [计划](versions/0.9.0/PLAN.zh-CN.md) · [QA](versions/0.9.0/QA.md) / [验收](versions/0.9.0/QA.zh-CN.md) |
-| [Parity / 双端对照](PARITY.md) | 0.8.8 | [Plan](versions/0.8.8/PLAN.md) / [计划](versions/0.8.8/PLAN.zh-CN.md) · [QA](versions/0.8.8/QA.md) / [验收](versions/0.8.8/QA.zh-CN.md) · [Evidence / 核对记录](versions/0.8.8/PARITY.md) |
+| [Parity / 双端对照](PARITY.md) | 0.8.9 | [Plan](versions/0.8.9/PLAN.md) / [计划](versions/0.8.9/PLAN.zh-CN.md) · [QA](versions/0.8.9/QA.md) / [验收](versions/0.8.9/QA.zh-CN.md) · [Evidence / 核对记录](versions/0.8.9/PARITY.md) |
+| [0.8.8](versions/0.8.8/PARITY.md) | 0.8.8 | [QA](versions/0.8.8/QA.md) / [验收](versions/0.8.8/QA.zh-CN.md) |
 | [0.8.7](versions/0.8.7/PARITY.md) | 0.8.7 | [QA](versions/0.8.7/QA.md) / [验收](versions/0.8.7/QA.zh-CN.md) |
 | [0.8.6](versions/0.8.6/PARITY.md) | 0.8.6 | [QA](versions/0.8.6/QA.md) / [验收](versions/0.8.6/QA.zh-CN.md) |
 | [0.8.5](versions/0.8.5/PARITY.md) | 0.8.5 | [QA](versions/0.8.5/QA.md) / [验收](versions/0.8.5/QA.zh-CN.md) |
 | [0.8.4](versions/0.8.4/PARITY.md) | 0.8.4 | [QA](versions/0.8.4/QA.md) / [验收](versions/0.8.4/QA.zh-CN.md) |
 | [0.8.3](versions/0.8.3/PARITY.md) | 0.8.3 | [QA](versions/0.8.3/QA.md) / [验收](versions/0.8.3/QA.zh-CN.md) |
 | Windows development / Windows 开发版 | 0.8.1-dev.1 | [Checks](versions/0.8.1/QA.md) / [检查](versions/0.8.1/QA.zh-CN.md) |
-| macOS + Windows | 0.8.8 | [Plan](versions/0.8.8/PLAN.md) / [计划](versions/0.8.8/PLAN.zh-CN.md) · [Checks](versions/0.8.8/QA.md) / [检查](versions/0.8.8/QA.zh-CN.md) |
-| Mac package / Mac 安装包 | **0.8.8** | [Mac checks](versions/0.8.8/QA.md) / [本机验收](versions/0.8.8/QA.zh-CN.md) |
-| Public source / 公开源码 | **0.8.8** | [Source tag / 源码](https://github.com/whnnick/readycheck/tree/v0.8.8) · [English notes](versions/0.8.8/RELEASE_NOTES.md) / [中文说明](versions/0.8.8/RELEASE_NOTES.zh-CN.md) |
+| macOS + Windows | 0.8.9 | [Plan](versions/0.8.9/PLAN.md) / [计划](versions/0.8.9/PLAN.zh-CN.md) · [Checks](versions/0.8.9/QA.md) / [检查](versions/0.8.9/QA.zh-CN.md) |
+| Mac package / Mac 安装包 | **0.8.9** | [Mac checks](versions/0.8.9/QA.md) / [本机验收](versions/0.8.9/QA.zh-CN.md) |
+| Public source / 公开源码 | **0.8.9** | [Source tag / 源码](https://github.com/whnnick/readycheck/tree/v0.8.9) · [English notes](versions/0.8.9/RELEASE_NOTES.md) / [中文说明](versions/0.8.9/RELEASE_NOTES.zh-CN.md) |
 | Earlier preview / 早期预览 | **0.7.2-dev.12** | [GitHub Release](https://github.com/whnnick/readycheck/releases/tag/v0.7.2-dev.12) · [English notes](versions/0.7.2/RELEASE_NOTES.md) / [中文说明](versions/0.7.2/RELEASE_NOTES.zh-CN.md) |
-| Stable release channel / 稳定发布通道 | **0.8.8** | [GitHub Release](https://github.com/whnnick/readycheck/releases/tag/v0.8.8) · [English notes](versions/0.8.8/RELEASE_NOTES.md) / [中文说明](versions/0.8.8/RELEASE_NOTES.zh-CN.md) |
+| Stable release channel / 稳定发布通道 | **0.8.9** | [GitHub Release](https://github.com/whnnick/readycheck/releases/tag/v0.8.9) · [English notes](versions/0.8.9/RELEASE_NOTES.md) / [中文说明](versions/0.8.9/RELEASE_NOTES.zh-CN.md) |
 
 The 0.7.0 source/tag, installed Mac validation and Windows-runner results are linked in QA. / 0.7.0 源码标签、Mac 安装验收及 Windows 运行器结果见 QA。
 
