@@ -33,11 +33,12 @@ if(isMainThread){
   const pending=new Map();
   let sequence=0;
   const send=(method,...args)=>parentPort.postMessage({method,args});
+  const timeout=method=>Object.assign(Error("Host timeout: "+method),{code:"HOST_TIMEOUT"});
   function sync(method,...args){
     const id=++sequence;
     Atomics.store(signal,0,0);
     parentPort.postMessage({method,args,id,sync:true});
-    if(Atomics.wait(signal,0,0,method==="create"?30000:15000)==="timed-out")throw Error("Host timeout: "+method);
+    if(Atomics.wait(signal,0,0,method==="create"?30000:15000)==="timed-out")throw timeout(method);
     let msg;
     do {msg=receiveMessageOnPort(port)?.message;}while(msg&&msg.reply!==id);
     if(!msg||msg.error)throw Error("Host failure: "+method);
@@ -46,7 +47,7 @@ if(isMainThread){
   function call(method,...args){
     return new Promise((resolve,reject)=>{
       const id=++sequence;
-      const timer=setTimeout(()=>{pending.delete(id);reject(Error("Host timeout"));},method==="dialog"?300000:30000);
+      const timer=setTimeout(()=>{pending.delete(id);reject(timeout(method));},method==="dialog"?300000:30000);
       pending.set(id,msg=>{
         clearTimeout(timer);
         msg.error?reject(Error("Host failure: "+method)):resolve(msg.value);

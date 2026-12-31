@@ -42,7 +42,7 @@ class BrowserWindow extends EventEmitter{
         record(win.label,"ready",performance.now()-start);
         return quitting?null:win;
       }catch(error){
-        record(win.label,error.message==="Host timeout: create"?"timeout":"failure",performance.now()-start);
+        record(win.label,error.code==="HOST_TIMEOUT"?"timeout":"failure",performance.now()-start);
         if(quitting)break;
         await new Promise(resolve=>setTimeout(resolve,delay));
         delay=Math.min(delay*2,30000);
@@ -75,7 +75,7 @@ class BrowserWindow extends EventEmitter{
     }catch(error){
       windows.delete(this.label);
       if(category==="profile")send("destroy",this.label);
-      record(category,error.message==="Host timeout: create"?"timeout":"failure",performance.now()-start);
+      record(category,error.code==="HOST_TIMEOUT"?"timeout":"failure",performance.now()-start);
       throw error;
     }
   }

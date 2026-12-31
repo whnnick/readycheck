@@ -14,7 +14,7 @@ test("a failed component retries without blocking the tray or losing early readi
     send(){},
     async call(method,label){
       assert.equal(method,"create");
-      if(++attempts[label]===1)throw Error("secret-test-string");
+      if(++attempts[label]===1)throw Object.assign(Error("secret-test-string"),{code:label==="strip"?"HOST_TIMEOUT":"REJECTED"});
       await runtime.dispatch({event:"ready",label});
       return "42";
     }
@@ -47,4 +47,5 @@ test("a failed component retries without blocking the tray or losing early readi
   assert.equal(await other,null);
   assert.equal(attempts.strip,1);
   assert(fs.statSync(file).size<32768);
+  assert.match(fs.readFileSync(file,"utf8"),/strip timeout/);
 });
