@@ -130,7 +130,11 @@ fn launch(app: App) -> Result<()> {
     if std::env::args().any(|a| a == "--readycheck-login") {
         cmd.arg("--readycheck-login");
     }
+    #[cfg(feature = "smoke")]
+    cmd.stderr(Stdio::piped());
     let mut child = cmd.spawn()?;
+    #[cfg(feature = "smoke")]
+    let errors = smoke::watch_errors(child.stderr.take().unwrap());
     *app.state::<Backend>().input.lock().unwrap() = child.stdin.take();
     let reader = BufReader::new(child.stdout.take().unwrap());
     std::thread::spawn(move || {
@@ -158,7 +162,20 @@ fn launch(app: App) -> Result<()> {
                 });
                 continue;
             }
+            #[cfg(feature = "smoke")]
+            let start = std::time::Instant::now();
+            #[cfg(feature = "smoke")]
+            if method == "create"
+                && msg["args"][0] == "widget"
+                && std::env::args().any(|a| a == "--delay-widget")
+            {
+                std::thread::sleep(Duration::from_secs(16));
+            }
             let result = handle(&app, method, &msg["args"]);
+            #[cfg(feature = "smoke")]
+            if msg["sync"] == true {
+                smoke::record_call(method, &msg["args"], start.elapsed(), result.is_ok());
+            }
             if !msg["id"].is_null() {
                 send(
                     &app,
@@ -166,7 +183,12 @@ fn launch(app: App) -> Result<()> {
                 );
             }
         }
-        let _ = child.wait();
+        let _status = child.wait();
+        #[cfg(feature = "smoke")]
+        {
+            let _ = errors.join();
+            smoke::record_exit(_status.ok().and_then(|s| s.code()));
+        }
         app.exit(1);
     });
     Ok(())

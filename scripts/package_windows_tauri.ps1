@@ -39,6 +39,10 @@ if ($Smoke) {
     Write-Host "Checking WebView2 $mode"
     $process = Start-Process "$app/ReadyCheck.exe" -ArgumentList $mode -PassThru
     if (!$process.WaitForExit(120000)) { $process.Kill($true); throw "WebView2 test timeout in $mode" }
+    if (Test-Path "$app/ReadyCheck.trace.txt") {
+      Get-Content "$app/ReadyCheck.trace.txt"
+      Remove-Item "$app/ReadyCheck.trace.txt"
+    }
     if (Test-Path "$app/ReadyCheck.smoke.txt") {Get-Content "$app/ReadyCheck.smoke.txt"}
     if ($process.ExitCode -ne 0 -or !(Test-Path "$app/ReadyCheck.smoke.txt")) {throw "WebView2 test failed in $mode ($($process.ExitCode))"}
     $startup = (Get-Item -LiteralPath $runKey).GetValue('ReadyCheck')
@@ -55,6 +59,15 @@ if ($Smoke) {
     Remove-Item "$app/ReadyCheck.smoke.txt"
     Start-Sleep -Seconds 2
   }
+  # Diagnostic branch only. Repeat a clean launch with one deliberately stalled host reply.
+  Write-Host "Isolated 16 s widget delay"
+  $probe = Start-Process "$app/ReadyCheck.exe" -ArgumentList '--readycheck-check','--delay-widget' -PassThru
+  if (!$probe.WaitForExit(60000)) { $probe.Kill($true); throw 'Probe hung' }
+  $trace = Get-Content "$app/ReadyCheck.trace.txt"
+  $trace
+  Write-Host "Probe exit $($probe.ExitCode)"
+  if ($probe.ExitCode -ne 1 -or $trace -notcontains 'host timeout') { throw 'Expected timeout was not reproduced' }
+  return
   Move-Item -LiteralPath $app -Destination $original
   $app = $original
 }

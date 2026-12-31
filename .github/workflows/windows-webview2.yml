@@ -28,11 +28,5 @@ jobs:
         run: |
           npm run check:tauri
           node tests/taskbar-overlay.test.cjs
-      - name: Exercise WebView2 and build portable app
+      - name: Exercise WebView2 and isolate delayed startup
         run: ./scripts/package_windows_tauri.ps1 -Smoke
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ReadyCheck-WebView2
-          path: dist/windows/*-portable.zip
-          if-no-files-found: error
-          retention-days: 7

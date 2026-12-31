@@ -213,3 +213,52 @@ pub fn start(app: App) {
         app.exit(if result.is_ok() { 0 } else { 2 });
     });
 }
+
+// Only emit fixed categories. Never forward raw stderr, URLs or RPC payloads.
+fn trace(line: &str) {
+    use std::fs::OpenOptions;
+    if let Ok(exe) = std::env::current_exe() {
+        if let Ok(mut f) = OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open(exe.with_extension("trace.txt"))
+        {
+            let _ = writeln!(f, "{line}");
+        }
+    }
+}
+pub fn watch_errors(stderr: std::process::ChildStderr) -> std::thread::JoinHandle<()> {
+    std::thread::spawn(move || {
+        for line in BufReader::new(stderr)
+            .lines()
+            .map_while(std::result::Result::ok)
+        {
+            let line = line.trim();
+            if line.starts_with("Error: Host timeout: ") {
+                trace("host timeout");
+            } else if line.starts_with("Error: Host failure: ") {
+                trace("host error");
+            } else if line.starts_with("Error:") || line.starts_with("TypeError:") {
+                trace("other backend error");
+            }
+        }
+    })
+}
+pub fn record_call(method: &str, args: &V, elapsed: Duration, ok: bool) {
+    let category = match method {
+        "create" => match args[0].as_str() {
+            Some("main") => "create main",
+            Some("widget") => "create widget",
+            Some("strip") => "create strip",
+            _ => "create profile",
+        },
+        "paths" | "login" | "display" | "cursor" => method,
+        _ => "other",
+    };
+    if method == "create" || !ok || elapsed.as_millis() >= 500 {
+        trace(&format!("{category} {}ms ok={ok}", elapsed.as_millis()));
+    }
+}
+pub fn record_exit(code: Option<i32>) {
+    trace(&format!("backend exit {code:?}"));
+}
